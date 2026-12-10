@@ -3,6 +3,7 @@
   "deploy": {
     "install": "pnpm install --frozen-lockfile",
     "build": "pnpm build",
-    "output_directory": "dist"
-  }
+    "output_directory": "dist/sendaops/browser"
+  },
+  "spa_fallback": "/index.html"
 }

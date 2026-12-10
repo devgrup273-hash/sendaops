@@ -8,13 +8,16 @@ El producto guarda los datos operativos necesarios para una entrega o traslado, 
 
 La app actual es una demo local. Este diseño todavía no se ha implementado ni conectado a una base de datos. Antes de crear migraciones hay que revisar el modelo de empresas, sucursales, acceso por rol, registro de flota y límites de seguimiento público.
 
-## Servicios previstos
+## Stack y estado
 
-- AWS Amplify Gen 3 para alojar el sitio y administrar el backend.
-- Inicio de sesión con correo para personal de despacho y conductores.
-- PostgreSQL administrado para organizaciones, catálogos operativos, despachos e historial.
-- Las claves administrativas y secretos permanecen en servicios del servidor, nunca en el JavaScript público.
+- **Frontend:** Angular, publicado como aplicación estática en AWS Amplify.
+- **API:** FastAPI. El prototipo local usa SQLite; el servicio de API aún no está alojado en AWS.
+- **Producción futura:** una base de datos administrada y un alojamiento para FastAPI deben elegirse y desplegarse por separado. La publicación estática de Amplify no ejecuta este servidor Python.
+- **Acceso futuro:** inicio de sesión y roles para personal de despacho y conductores; no están implementados en este prototipo.
+- Las claves administrativas y secretos permanecerán en servicios del servidor, nunca en el JavaScript público.
 - Sin GPS continuo, SMS, WhatsApp o archivos en la primera entrega del backend.
+
+El prototipo actual implementa una API de demostración para listar, crear y actualizar entregas y traslados. Guarda datos ficticios en `backend/data/sendaops.sqlite3` y los conserva entre reinicios. No tiene autenticación ni aislamiento por empresa, así que no debe manejar información real ni exponerse públicamente.
 
 ## Datos propios de SendaOps
 
@@ -109,17 +112,20 @@ El código de recepción no se mostrará en la página pública. En un piloto se
 
 ## Estado del entorno
 
-- `amplify.jsonc` actualmente configura únicamente el build y alojamiento estático de Vite.
-- No hay backend configurado ni recursos creados en AWS.
-- La propuesta de base de datos y permisos aún no se ha aplicado ni validado en PostgreSQL.
+- `amplify.jsonc` configura el build estático de Angular en `dist/sendaops/browser` y el fallback de la SPA. `public/config.json` permite configurar la URL de API al publicar el frontend.
+- FastAPI y SQLite funcionan como prototipo local; Amplify no aloja esta API.
+- Al alojar la API, se debe configurar `SENDAOPS_ALLOWED_ORIGINS` con el dominio del frontend.
+- No hay autenticación, PostgreSQL, cuentas de empresa, permisos ni seguimiento GPS en vivo.
+- No se han creado recursos de AWS ni desplegado la app o la API.
+- El modelo futuro de organizaciones, membresías y permisos descrito arriba es una propuesta, no un esquema ya aplicado.
 
 ## Secuencia para implementarlo
 
 1. Confirmar el segmento piloto y los roles mínimos para una empresa.
-2. Crear el backend independiente con empresas, membresías, sucursales y clientes.
+2. Añadir autenticación, organizaciones, membresías, sucursales y clientes.
 3. Añadir vehículos, conductores, despachos e historial con permisos por empresa.
-4. Sustituir el almacenamiento local de la demo por persistencia compartida.
-5. Crear enlaces públicos y validación protegida de confirmaciones.
+4. Cambiar SQLite local por una base de datos administrada y persistencia compartida.
+5. Proteger enlaces públicos, códigos de recepción y validación de confirmaciones.
 6. Incorporar vistas móviles de conductor y receptor.
 7. Diseñar ubicación GPS y devoluciones después de validar el flujo base.
 8. Autorizar un entorno de AWS solo cuando el dueño de la cuenta lo decida; el despliegue crea recursos y puede generar cargos.

@@ -4,6 +4,7 @@
 **Descriptor:** Control de distribución
 **Frase:** Cada despacho, visible de salida a entrega.
 **Investigación inicial:** 9 de diciembre de 2026
+**Stack del prototipo:** Angular + FastAPI + SQLite local
 
 ## Qué producto queremos construir
 
@@ -37,14 +38,15 @@ La gestión avanzada de devoluciones ARM es una función específica de SAP; par
 
 ## Qué muestra la demo hoy
 
-La app del repositorio es un **prototipo visual local**:
+La app del repositorio es un **prototipo local con API**:
 
 - Muestra entregas a clientes y un traslado entre sucursales con datos ficticios.
 - Permite buscar, filtrar, crear registros de ejemplo, simular avances e incidencias.
 - Permite confirmar la recepción en la página de seguimiento usando un código de cuatro dígitos de demostración.
-- Enseña pasos distintos para la entrega y el traslado, y guarda los cambios en el navegador.
+- Enseña pasos distintos para la entrega y el traslado; FastAPI guarda los cambios en SQLite local.
+- La interfaz está hecha en Angular y envía operaciones a la API FastAPI.
 
-Todavía no tiene cuentas, backend compartido, catálogo operativo administrable, vehículos o conductores persistentes, GPS en vivo ni aplicación de conductor. Los cambios y la confirmación son demostrativos; no se deben usar datos reales. La configuración actual de Amplify solo aloja el sitio estático y no se han creado recursos de AWS.
+Todavía no tiene cuentas, backend alojado y compartido, catálogo operativo administrable, vehículos o conductores persistentes, GPS en vivo ni aplicación de conductor. Los cambios y la confirmación son demostrativos; no se deben usar datos reales. Amplify está configurado para el frontend estático, pero no se han creado recursos de AWS ni desplegado el frontend o la API.
 
 ## Mercado local: ejemplos de soluciones relacionadas
 
@@ -95,7 +97,8 @@ La ubicación precisa de un vehículo debe quedar restringida al personal autori
 |---|---|---|
 | Identidad y repositorio | Nombre SendaOps y carpeta `sendaops/` | Hecho |
 | Demo de dos recorridos | Entrega y traslado ficticios con seguimiento y recepción simulada | En curso; falta revisión visual en varios tamaños |
-| Backend independiente | Usuarios, empresas, sucursales y eventos persistentes | Pendiente |
+| API independiente de demostración | FastAPI, SQLite local, despachos y eventos ficticios | Prototipo implementado; requiere revisión |
+| Backend de producción | Usuarios, empresas, sucursales y datos compartidos | Pendiente |
 | Catálogo operativo | Clientes, destinos, vehículos y conductores propios | Pendiente |
 | Operación móvil | Crear y asignar despachos, registrar avance desde el teléfono | Pendiente |
 | Seguimiento real | Enlaces protegidos y GPS opcional con autorización | Pendiente |

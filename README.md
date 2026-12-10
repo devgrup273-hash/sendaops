@@ -1,32 +1,57 @@
 # SendaOps
 
-Prototipo de un centro de control de distribución para coordinar despachos y compartir el estado de una entrega con quien la recibe.
+Prototipo independiente para coordinar entregas a clientes y traslados entre sucursales. El frontend usa Angular; la API usa FastAPI y SQLite local para los datos ficticios de la demo.
 
-> **Estado de la demo:** ya muestra entregas a clientes y traslados entre sucursales con datos ficticios guardados en este navegador. Los cambios de estado y las recepciones son simulados. Es una demo local: no tiene cuentas, backend compartido ni GPS en vivo. No introduzcas información real de clientes.
+> **Solo demostración:** no tiene inicio de sesión, permisos por empresa, datos compartidos para producción, GPS en vivo ni despliegue de la API. La base SQLite se crea en `backend/data/`. Usa únicamente datos ficticios; no introduzcas información real de clientes o conductores.
 
-## Ejecutar
+## Requisitos
 
-Requiere Node.js 22 o posterior.
+- Node.js compatible con Angular 22 y pnpm 10.
+- Python 3.12.
+
+## Ejecutar en local
+
+Desde la carpeta `sendaops`, instala las dependencias del frontend:
 
 ```bash
 pnpm install
-pnpm dev
 ```
 
-El panel permite crear una entrega o un traslado ficticio, filtrar ambos tipos, simular estados e incidencias, generar un código de recepción de demo y confirmar la entrega desde la página de seguimiento. El producto está pensado para operar como sistema independiente; sus planes no dependen de conectarse a otro software empresarial.
+En una terminal, instala e inicia FastAPI:
 
-## Lo que ya muestra
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements.txt
+uvicorn app.main:app --app-dir backend --reload --port 8000
+```
 
-- Panel de despachos con búsqueda y filtros por tipo y estado.
-- Creación local de entregas a clientes y traslados entre sucursales.
-- Cambios simulados de estado, incidencias y confirmación de recepción con código de cuatro dígitos.
-- Página de seguimiento con pasos distintos para una entrega y un traslado.
-- Diseño adaptable a móvil.
+En otra terminal, inicia Angular:
+
+```bash
+pnpm start
+```
+
+Abre `http://localhost:4200`. El servidor Angular reenvía `/api` a FastAPI en el puerto 8000. La documentación interactiva de la API está en `http://localhost:8000/docs`.
+
+## Qué incluye
+
+- Panel de despachos con filtros por tipo y estado, búsqueda y detalle.
+- Creación de entregas a clientes y traslados entre sucursales.
+- API FastAPI para crear despachos, avanzar estados y registrar incidencias.
+- SQLite local con datos ficticios iniciales y persistencia entre reinicios.
+- Seguimiento público de demostración y confirmación de recepción con código.
+- Los datos del seguimiento público no incluyen el código de recepción.
+
+La API no incluye autenticación. Es código de demostración y no debe publicarse con datos reales.
+
+## AWS Amplify
+
+`amplify.jsonc` configura la compilación y el alojamiento estático de Angular en `dist/sendaops/browser`, además del fallback para la SPA. Amplify aloja el frontend; FastAPI aún necesita un servicio de alojamiento propio. Para una publicación pública, configura la URL de ese servicio en `public/config.json` y permite el dominio de Amplify en `SENDAOPS_ALLOWED_ORIGINS`. No se han creado recursos de AWS ni se ha desplegado la app.
 
 ## Plan del proyecto
 
-El plan maestro que reúne el alcance, el nombre, las fases y los criterios de entrega está en [docs/PLAN_MAESTRO_SENDAOPS.md](docs/PLAN_MAESTRO_SENDAOPS.md).
-
-Los detalles de apoyo están en [producto e investigación](docs/PRODUCTO_Y_DEMO.md), [mapa de valor de GestionaSV](docs/MAPA_VALOR_GESTIONASV.md) y [arquitectura del backend](docs/ARQUITECTURA_BACKEND.md).
-
-`amplify.jsonc` configura únicamente la compilación y el alojamiento estático de Vite. El backend todavía no está implementado; tampoco se han creado recursos de AWS ni desplegado esta app. El estado y los pasos técnicos están documentados en la guía de arquitectura.
+- [Plan maestro de SendaOps](docs/PLAN_MAESTRO_SENDAOPS.md)
+- [Producto e investigación](docs/PRODUCTO_Y_DEMO.md)
+- [Arquitectura del backend](docs/ARQUITECTURA_BACKEND.md)
+- [Mapa de valor de GestionaSV](docs/MAPA_VALOR_GESTIONASV.md)

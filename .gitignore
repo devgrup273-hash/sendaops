@@ -2,3 +2,9 @@ node_modules/
 dist/
 .env*
 .amplify/
+.angular/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+backend/data/*.sqlite3

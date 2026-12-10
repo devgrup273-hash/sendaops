@@ -1,7 +1,7 @@
 # Plan maestro de SendaOps
 
-**Estado:** propuesta de desarrollo; no representa funciones ya implementadas.
-**Actualizado:** 9 de diciembre de 2026.
+**Estado:** plan de producto; algunas funciones de demostración ya están implementadas.
+**Actualizado:** 10 de diciembre de 2026.
 **Nombre de trabajo:** SendaOps.
 **Descriptor:** Control de distribución.
 **Frase:** Cada despacho, visible de salida a entrega.
@@ -24,11 +24,9 @@ Los primeros clientes posibles son distribuidores y mayoristas con varias sucurs
 
 ## 2. Punto de partida real
 
-La app es una demo visual local con registros ficticios guardados en el navegador. Permite crear entregas y traslados de ejemplo, filtrarlos, simular avances e incidencias, confirmar recepción con un código de cuatro dígitos y abrir una página de seguimiento.
+La demo ahora usa Angular para la interfaz y FastAPI con SQLite local para crear y actualizar registros ficticios. Permite listar y filtrar entregas y traslados, registrar incidencias, abrir seguimiento y confirmar una recepción con código.
 
-Todavía no tiene cuentas, datos compartidos entre usuarios, backend, flota administrada, aplicación para conductores ni GPS en vivo. La confirmación de recepción y el historial son demostrativos. No se deben usar datos reales. Tampoco se han creado recursos de AWS ni desplegado la app.
-
-La carpeta del proyecto es `sendaops`; la clave antigua del navegador `carga-clara-demo-v1` se conserva solo para migrar los datos de la demo previa.
+Todavía no tiene cuentas, datos compartidos entre usuarios, permisos por empresa, catálogo persistente de flota, aplicación para conductores ni GPS en vivo. Los datos y la confirmación son de demostración; no se deben usar datos reales. Angular está configurado para alojamiento estático en Amplify, pero no se han creado recursos de AWS ni desplegado la interfaz o la API.
 
 ## 3. Responsabilidades del producto
 
@@ -59,7 +57,8 @@ La vista pública enseñará solo el estado, la zona aproximada y la ventana est
 ### Fase 0 — Identidad y repositorio (hecha)
 
 - **Hecho:** mantener **SendaOps** como nombre de trabajo, descriptor **Control de distribución** y frase **Cada despacho, visible de salida a entrega**.
-- **Hecho:** usar la carpeta `sendaops/` y conservar la lectura de la clave local antigua para migrar datos de demo.
+- **Hecho:** usar la carpeta `sendaops/` para el producto independiente.
+- **Hecho:** adoptar Angular para la interfaz y FastAPI para la API local de demostración.
 - Pendiente antes de publicación comercial: revisar marca, dominio y nombres de paquetes.
 
 ### Fase 1 — Demo independiente de dos recorridos (en curso)
@@ -71,9 +70,10 @@ La vista pública enseñará solo el estado, la zona aproximada y la ventana est
 
 **Terminado cuando:** una persona pueda recorrer cada escenario con datos ficticios sin depender de otro sistema ni confundir una simulación con GPS real.
 
-### Fase 2 — Backend y cuentas propias
+### Fase 2 — Backend y cuentas propias (prototipo técnico en curso)
 
-- Cambiar el almacenamiento local por datos persistentes y compartidos.
+- **Hecho para demostración:** API FastAPI para listar, crear y actualizar despachos; base SQLite local con registros ficticios.
+- Pendiente: alojar FastAPI y sustituir SQLite local por datos persistentes y compartidos.
 - Crear organizaciones independientes, sucursales, usuarios, roles y permisos.
 - Incorporar clientes, destinatarios, vehículos y conductores como registros de SendaOps.
 - Guardar envíos e historial con separación estricta por empresa.
@@ -167,7 +167,7 @@ La investigación local y las soluciones similares se documentan en [Producto e 
 - **Privacidad:** definir acceso, avisos, duración del seguimiento y conservación de ubicación antes de activar GPS real.
 - **Devoluciones:** confirmar si forman parte de una etapa temprana o se posponen hasta después de probar entregas y traslados.
 - **Nombre:** SendaOps es nombre de trabajo; falta revisar marca y dominio antes de publicar o vender.
-- **AWS:** Amplify está configurado como alojamiento estático; backend y recursos aún no están creados.
+- **AWS:** Amplify está configurado para el frontend estático; FastAPI solo corre localmente y aún no hay recursos desplegados.
 
 ## 10. Documentos relacionados
 

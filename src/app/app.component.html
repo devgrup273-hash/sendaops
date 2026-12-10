@@ -1,0 +1,232 @@
+@if (isTrackingPage) {
+  <main class="tracking-page">
+    <header class="tracking-header">
+      <button class="brand brand-light" (click)="goToDashboard()" aria-label="Volver al panel de demostración">
+        <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
+        <span>SendaOps</span>
+      </button>
+      <span class="demo-pill"><span class="demo-dot"></span> Vista de demostración</span>
+    </header>
+
+    @if (trackingLoading) {
+      <section class="tracking-card not-found"><p>Cargando seguimiento…</p></section>
+    } @else if (trackedShipment) {
+      <section class="tracking-card">
+        <div class="tracking-kicker"><span class="demo-dot"></span> {{ trackedShipment.movementType === 'branch_transfer' ? 'SEGUIMIENTO DE TRASLADO' : 'SEGUIMIENTO DE ENTREGA' }}</div>
+        <div class="tracking-heading-row">
+          <div>
+            <h1>{{ trackingHeadline(trackedShipment) }}</h1>
+            <p class="muted">Este enlace muestra solo la información necesaria para seguir el despacho.</p>
+          </div>
+          <div class="tracking-code">{{ trackedShipment.id }}<span>REFERENCIA</span></div>
+        </div>
+
+        <div class="delivery-summary">
+          <div class="delivery-destination">
+            <span class="label">{{ trackedShipment.movementType === 'branch_transfer' ? 'SUCURSAL RECEPTORA' : 'DESTINO' }}</span>
+            <strong>{{ trackedShipment.destination }}</strong>
+            <span class="muted">Desde {{ trackedShipment.origin }}</span>
+          </div>
+          <div class="delivery-eta">
+            <span class="label">VENTANA ESTIMADA</span>
+            <strong>{{ trackedShipment.eta }}</strong>
+            <span class="muted">Última actualización: {{ trackedShipment.updated }}</span>
+          </div>
+        </div>
+
+        <div class="route-progress" aria-label="Progreso del despacho">
+          @for (step of trackedSteps; track step; let index = $index) {
+            <div [class.complete]="index < trackedProgressIndex" [class.current]="index === trackedProgressIndex">
+              <span class="progress-icon">{{ index + 1 }}</span><span>{{ step }}</span>
+            </div>
+            @if (index < trackedSteps.length - 1) {
+              <div class="progress-line" [class.filled]="index < trackedProgressIndex"></div>
+            }
+          }
+        </div>
+
+        @if (trackedShipment.status === 'Incidencia') {
+          <div class="tracking-alert"><span class="alert-mark">!</span><div><strong>Hay una actualización pendiente</strong><p>El equipo reportó un retraso. Comparte una nueva hora de entrega cuando esté confirmada.</p></div></div>
+        }
+
+        @if (canConfirmReceipt) {
+          <section class="receipt-confirmation">
+            <div class="eyebrow">CONFIRMACIÓN DE DEMOSTRACIÓN</div>
+            <h2>{{ trackedShipment.movementType === 'branch_transfer' ? '¿La sucursal recibió el traslado?' : '¿Ya recibiste tu pedido?' }}</h2>
+            <p>Escribe el código que te compartió el equipo de despacho para registrar la recepción.</p>
+            <form (ngSubmit)="confirmTrackedReceipt()">
+              <label for="receipt-code">Código de recepción</label>
+              <div class="receipt-form-row">
+                <input id="receipt-code" name="receiptCode" [(ngModel)]="receiptCodeInput" inputmode="numeric" autocomplete="one-time-code" maxlength="4" pattern="[0-9]{4}" placeholder="4 dígitos" required />
+                <button class="button button-primary" type="submit">{{ trackedShipment.movementType === 'branch_transfer' ? 'Confirmar recepción' : 'Confirmar entrega' }}</button>
+              </div>
+              @if (receiptError) { <p class="receipt-error" role="alert">{{ receiptError }}</p> }
+            </form>
+            <p class="receipt-demo-note">Solo es una simulación de demostración. El backend aún no tiene cuentas ni datos reales.</p>
+          </section>
+        } @else if (trackedShipment.status === 'Entregado' || trackedShipment.status === 'Recibido') {
+          <div class="receipt-success" role="status">Recepción confirmada en la demostración.</div>
+        }
+
+        <div class="history-head"><h2>Actualizaciones</h2><span>Más reciente primero</span></div>
+        <div class="public-timeline">
+          @for (item of trackedShipment.events.slice().reverse().filter(isDone); track $index; let index = $index) {
+            <div class="public-event">
+              <span class="timeline-pin" [class.latest]="index === 0"></span>
+              <div><strong>{{ item.title }}</strong><p>{{ item.detail }}</p></div>
+              <time>{{ item.time }}</time>
+            </div>
+          }
+        </div>
+
+        <div class="privacy-note"><span class="lock-icon">⌑</span><span>Este seguimiento no muestra ubicación en vivo ni datos personales.</span></div>
+      </section>
+    } @else {
+      <section class="tracking-card not-found">
+        <span class="not-found-icon">?</span>
+        <h1>{{ trackingNotFound ? 'No encontramos ese seguimiento.' : 'Seguimiento no disponible.' }}</h1>
+        <p>Revisa el enlace que te compartieron. Esta demostración solo incluye despachos ficticios del backend local.</p>
+        <button class="button button-primary" (click)="goToDashboard()">Volver a la demostración</button>
+      </section>
+    }
+    <footer class="tracking-footer">SendaOps <span>·</span> Cada despacho, visible de salida a entrega.</footer>
+  </main>
+} @else {
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand brand-dark">
+        <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
+        <span>SendaOps</span>
+      </div>
+      <div class="workspace-switcher"><span class="workspace-avatar">M</span><span><strong>Mercado Verde</strong><small>Panel de demostración</small></span><span class="chevron">⌄</span></div>
+      <div class="nav-label">OPERACIÓN</div>
+      <button class="nav-item selected"><span class="nav-icon">◫</span>Resumen</button>
+      <button class="nav-item" (click)="documentShipments()"><span class="nav-icon">↗</span>Despachos <span class="nav-count">{{ shipments.length }}</span></button>
+      <button class="nav-item" (click)="showToast('La vista de conductor estará en la siguiente fase')"><span class="nav-icon">♧</span>Conductores</button>
+      <div class="sidebar-bottom">
+        <div class="help-card"><span class="help-icon">i</span><strong>{{ apiConnected ? 'API conectada' : 'FastAPI desconectada' }}</strong><p>{{ apiConnected ? 'Los despachos de demo se guardan en SQLite local.' : 'Inicia el backend local para trabajar con la demo.' }}</p></div>
+        <div class="profile-row"><div class="profile-avatar">JC</div><div><strong>Equipo de despacho</strong><small>Plan de demostración</small></div><span class="more">···</span></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumbs">Operación <span>/</span> <strong>Resumen</strong></div>
+        <div class="topbar-actions"><span class="demo-pill"><span class="demo-dot"></span> {{ apiConnected ? 'API DE DEMOSTRACIÓN' : 'API DESCONECTADA' }}</span><button class="icon-button" aria-label="Notificaciones" (click)="showToast('No hay notificaciones nuevas')">♧</button><div class="topbar-avatar">JC</div></div>
+      </header>
+
+      <div class="page-content">
+        <section class="welcome-row">
+          <div><div class="eyebrow">CONTROL DE DISTRIBUCIÓN</div><h1>Despachos en movimiento<span class="title-period">.</span></h1><p>Coordina cada salida y comparte su estado con quien recibe.</p></div>
+          <button class="button button-primary" (click)="showCreate = true"><span class="plus">＋</span> Nuevo despacho</button>
+        </section>
+
+        <section class="metric-grid" aria-label="Resumen de distribución">
+          <article class="metric-card"><div class="metric-top"><span>En movimiento</span><span class="metric-icon green-icon">↗</span></div><div class="metric-value">{{ inMotion }}<small> despachos</small></div><div class="metric-foot"><span class="metric-dot green"></span> Entregas y traslados en ruta</div></article>
+          <article class="metric-card"><div class="metric-top"><span>Con incidencia</span><span class="metric-icon amber-icon">!</span></div><div class="metric-value">{{ incidents }}<small> despacho{{ incidents === 1 ? '' : 's' }}</small></div><div class="metric-foot"><span class="metric-dot amber"></span> Requiere actualización</div></article>
+          <article class="metric-card metric-card-dark"><div class="metric-top"><span>En seguimiento</span><span class="metric-icon cream-icon">⌖</span></div><div class="metric-value">{{ shipments.length }}<small> despachos</small></div><div class="metric-foot"><span class="metric-dot pale"></span> Demo local con FastAPI y SQLite</div></article>
+        </section>
+
+        <section class="content-grid">
+          <div class="shipments-panel" id="shipments">
+            <div class="section-heading"><div><div class="eyebrow">VISIBILIDAD DE DISTRIBUCIÓN</div><h2>Despachos recientes</h2></div><button class="text-button" (click)="resetFilters()">Ver todos <span>→</span></button></div>
+            <div class="table-toolbar"><div class="filter-groups">
+              <div class="filter-tabs" aria-label="Filtrar por tipo de despacho">
+                @for (filter of movementFilters; track filter) {
+                  <button [class.active]="activeMovementFilter === filter" [attr.aria-pressed]="activeMovementFilter === filter" (click)="activeMovementFilter = filter">{{ filter }}</button>
+                }
+              </div>
+              <div class="filter-tabs status-filters" aria-label="Filtrar por estado">
+                @for (filter of statusFilters; track filter) {
+                  <button [class.active]="activeStatusFilter === filter" [attr.aria-pressed]="activeStatusFilter === filter" (click)="activeStatusFilter = filter">{{ filter }}</button>
+                }
+              </div>
+            </div><label class="search-box"><span>⌕</span><input [(ngModel)]="search" name="shipmentSearch" placeholder="Buscar despacho" aria-label="Buscar despacho" /></label></div>
+
+            <div class="shipment-table-wrap">
+              <table class="shipment-table">
+                <thead><tr><th>QUIÉN RECIBE / REFERENCIA</th><th>DESTINO</th><th>ESTADO</th><th>ACTUALIZACIÓN</th><th></th></tr></thead>
+                <tbody>
+                  @for (shipment of filteredShipments; track shipment.id) {
+                    <tr [class.row-selected]="selected?.id === shipment.id" (click)="selectedId = shipment.id" (keydown.enter)="selectedId = shipment.id" tabindex="0">
+                      <td><div class="customer-cell"><span class="customer-avatar" [class.avatar-blue]="shipment.id.endsWith('2')" [class.avatar-orange]="shipment.id.endsWith('6')" [class.avatar-violet]="shipment.id.endsWith('9')">{{ shipment.recipient.slice(0, 1) }}</span><span><strong>{{ shipment.recipient }}</strong><small class="movement-type">{{ shipment.movementType === 'branch_transfer' ? 'Traslado entre sucursales' : 'Entrega a cliente' }}</small><small>{{ shipment.reference }} · {{ shipment.id }}</small></span></div></td>
+                      <td><span class="destination-cell">{{ shipment.destination }}</span><small class="origin-cell">Desde {{ shipment.origin }}</small></td>
+                      <td><span class="status-pill" [ngClass]="statusClass(shipment.status)"><i></i>{{ shipment.status }}</span></td>
+                      <td><span class="updated-cell">{{ shipment.updated }}</span></td>
+                      <td><button class="row-menu" [attr.aria-label]="'Ver ' + shipment.id" (click)="$event.stopPropagation(); selectedId = shipment.id">···</button></td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="5" class="empty-cell">{{ apiConnected ? 'No hay despachos que coincidan con esta búsqueda.' : 'Conecta FastAPI para cargar los despachos de demostración.' }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span>Mostrando {{ filteredShipments.length }} de {{ shipments.length }} despachos de demostración</span><span class="table-footer-note"><span class="demo-dot"></span> Sin GPS en tiempo real</span></div>
+          </div>
+
+          @if (selected; as shipment) {
+            <aside class="detail-panel">
+              <div class="detail-top"><div><div class="eyebrow">VISTA RÁPIDA</div><h2>Detalle del despacho</h2></div><button class="detail-more" aria-label="Más opciones">···</button></div>
+              <div class="detail-customer"><span class="detail-avatar">{{ shipment.recipient.slice(0, 1) }}</span><div><strong>{{ shipment.recipient }}</strong><small>{{ shipment.movementType === 'branch_transfer' ? 'Traslado entre sucursales' : 'Entrega a cliente' }} · {{ shipment.reference }}</small></div></div>
+              <div class="detail-id-row"><span>REFERENCIA DE SEGUIMIENTO</span><strong>{{ shipment.id }}</strong></div>
+              <div class="route-card">
+                <div class="route-title"><span class="route-label">RECORRIDO</span><span class="route-badge">Demostración</span></div>
+                <div class="route-stops"><div class="route-stop"><span class="route-origin-dot"></span><span><small>ORIGEN</small><strong>{{ shipment.origin }}</strong></span></div><div class="route-connector"><span></span></div><div class="route-stop"><span class="route-destination-dot"></span><span><small>{{ shipment.movementType === 'branch_transfer' ? 'SUCURSAL RECEPTORA' : 'DESTINO' }}</small><strong>{{ shipment.destination }}</strong></span></div></div>
+                <div class="route-caption"><span>↗</span> Recorrido ilustrativo · no representa GPS en vivo</div>
+              </div>
+              <div class="detail-status-row"><span>Estado actual</span><span class="status-pill" [ngClass]="statusClass(shipment.status)"><i></i>{{ shipment.status }}</span></div>
+              <div class="detail-eta"><span>Ventana estimada</span><strong>{{ shipment.eta }}</strong></div>
+              @if (!isTerminal(shipment)) {
+                <div class="receipt-code-card"><span>CÓDIGO DE RECEPCIÓN · DEMO</span><strong>{{ shipment.receiptCode }}</strong><small>Compártelo con quien recibe para simular la confirmación.</small></div>
+              }
+              <div class="activity-title"><h3>Actividad</h3><span>Actualizado {{ shipment.updated }}</span></div>
+              <div class="activity-list">
+                @for (item of shipment.events.slice().filter(isDone).reverse().slice(0, 3); track $index; let index = $index) {
+                  <div class="activity-item"><span class="activity-marker" [class.latest]="index === 0"></span><div><strong>{{ item.title }}</strong><small>{{ item.time }} · {{ item.detail }}</small></div></div>
+                }
+              </div>
+              <div class="detail-actions"><button class="button button-outline" (click)="copyLink(shipment.id)"><span class="share-icon">↗</span>{{ copiedId === shipment.id ? 'Enlace copiado' : 'Copiar enlace' }}</button><button class="button button-primary" (click)="openTracking(shipment.id)">Ver seguimiento <span>→</span></button></div>
+              <div class="demo-controls"><div class="demo-controls-heading"><span>ACCIONES DE DEMOSTRACIÓN</span><span class="demo-dot"></span></div><div class="demo-control-buttons"><button (click)="advanceStatus()" [disabled]="isTerminal(shipment)">{{ advanceActionLabel(shipment) }}</button><button (click)="reportIncident()" [disabled]="isTerminal(shipment)">Reportar incidencia</button></div></div>
+            </aside>
+          }
+        </section>
+
+        <footer class="app-footer"><span>© 2026 SendaOps · Prototipo de distribución</span><span><a href="mailto:hola@sendaops.demo">Comentarios</a><span>·</span><a href="#privacidad" (click)="$event.preventDefault(); showToast('Esta demo usa el backend local y no transmite datos a un servicio alojado')">Privacidad</a></span></footer>
+      </div>
+    </main>
+  </div>
+}
+
+@if (showCreate) {
+  <div class="modal-backdrop" (click)="$event.target === $event.currentTarget && (showCreate = false)">
+    <div class="create-modal" role="dialog" aria-modal="true" aria-labelledby="create-title" tabindex="-1">
+      <div class="modal-heading"><div><div class="eyebrow">NUEVO REGISTRO</div><h2 id="create-title">Crear un despacho</h2></div><button class="modal-close" aria-label="Cerrar" (click)="showCreate = false">×</button></div>
+      <p class="modal-intro">Crea un registro ficticio para probar el seguimiento y la recepción.</p>
+      <form (ngSubmit)="createShipment()">
+        <label>Tipo de despacho
+          <select [(ngModel)]="movementType" name="movementType">
+            <option value="customer_delivery">Entrega a cliente</option>
+            <option value="branch_transfer">Traslado entre sucursales</option>
+          </select>
+        </label>
+        <label>{{ movementType === 'branch_transfer' ? 'Sucursal que recibe' : 'Nombre del cliente' }}
+          <input [(ngModel)]="customer" name="recipient" required maxlength="60" [placeholder]="movementType === 'branch_transfer' ? 'Ej. Sucursal San Miguel' : 'Ej. Tienda Las Palmas'" />
+        </label>
+        <label>{{ movementType === 'branch_transfer' ? 'Referencia del traslado' : 'Referencia del pedido' }}
+          <input [(ngModel)]="reference" name="reference" required maxlength="40" [placeholder]="movementType === 'branch_transfer' ? 'Ej. Traslado TR-120' : 'Ej. Pedido LP-120'" />
+        </label>
+        <label>{{ movementType === 'branch_transfer' ? 'Sucursal de destino' : 'Zona de entrega' }}
+          <select [(ngModel)]="destination" name="destination">
+            @for (place of destinations; track place) { <option [value]="place">{{ place }}</option> }
+          </select>
+        </label>
+        <div class="modal-info"><span>i</span><p>Usa datos ficticios. La demo no gestiona cuentas ni información de clientes reales.</p></div>
+        <div class="modal-actions"><button type="button" class="button button-outline" (click)="showCreate = false">Cancelar</button><button type="submit" class="button button-primary">Crear despacho <span>→</span></button></div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (toast) {
+  <div class="toast" role="status"><span class="toast-check">✓</span>{{ toast }}</div>
+}
