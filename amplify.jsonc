@@ -1,0 +1,8 @@
+{
+  "name": "sendaops",
+  "deploy": {
+    "install": "pnpm install --frozen-lockfile",
+    "build": "pnpm build",
+    "output_directory": "dist"
+  }
+}
