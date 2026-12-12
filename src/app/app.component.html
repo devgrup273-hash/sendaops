@@ -1,40 +1,50 @@
 @if (isTrackingPage) {
   <main class="tracking-page">
     <header class="tracking-header">
-      <button class="brand brand-light" (click)="goToDashboard()" aria-label="Volver al panel de demostración">
+      <button type="button" class="brand brand-light" (click)="goToDashboard()">
         <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
         <span>SendaOps</span>
       </button>
-      <span class="demo-pill"><span class="demo-dot"></span> Vista de demostración</span>
+      <div class="topbar-actions">
+        <button type="button" class="lang-toggle" (click)="toggleLanguage()">
+          {{ lang === 'en' ? 'ES' : 'EN' }}
+        </button>
+        <span class="demo-pill"><span class="demo-dot"></span> {{ copy.demoViewBadge }}</span>
+      </div>
     </header>
 
     @if (trackingLoading) {
-      <section class="tracking-card not-found"><p>Cargando seguimiento…</p></section>
+      <section class="tracking-card not-found"><p>{{ copy.loadingTracking }}</p></section>
     } @else if (trackedShipment) {
       <section class="tracking-card">
-        <div class="tracking-kicker"><span class="demo-dot"></span> {{ trackedShipment.movementType === 'branch_transfer' ? 'SEGUIMIENTO DE TRASLADO' : 'SEGUIMIENTO DE ENTREGA' }}</div>
+        <div class="tracking-kicker">
+          <span class="demo-dot"></span>
+          {{ trackedShipment.movementType === 'branch_transfer' ? copy.trackingTransferKicker : copy.trackingDeliveryKicker }}
+        </div>
         <div class="tracking-heading-row">
           <div>
             <h1>{{ trackingHeadline(trackedShipment) }}</h1>
-            <p class="muted">Este enlace muestra solo la información necesaria para seguir el despacho.</p>
+            <p class="muted">{{ copy.trackingIntro }}</p>
           </div>
-          <div class="tracking-code">{{ trackedShipment.id }}<span>REFERENCIA</span></div>
+          <div class="tracking-code">{{ trackedShipment.id }}<span>{{ copy.refCap }}</span></div>
         </div>
 
         <div class="delivery-summary">
           <div class="delivery-destination">
-            <span class="label">{{ trackedShipment.movementType === 'branch_transfer' ? 'SUCURSAL RECEPTORA' : 'DESTINO' }}</span>
+            <span class="label">
+              {{ trackedShipment.movementType === 'branch_transfer' ? copy.destTransferLabel : copy.destDeliveryLabel }}
+            </span>
             <strong>{{ trackedShipment.destination }}</strong>
-            <span class="muted">Desde {{ trackedShipment.origin }}</span>
+            <span class="muted">{{ copy.fromPrefix }} {{ trackedShipment.origin }}</span>
           </div>
           <div class="delivery-eta">
-            <span class="label">VENTANA ESTIMADA</span>
+            <span class="label">{{ copy.etaWindow }}</span>
             <strong>{{ trackedShipment.eta }}</strong>
-            <span class="muted">Última actualización: {{ trackedShipment.updated }}</span>
+            <span class="muted">{{ copy.lastUpdatePrefix }} {{ trackedShipment.updated }}</span>
           </div>
         </div>
 
-        <div class="route-progress" aria-label="Progreso del despacho">
+        <div class="route-progress" role="region" [attr.aria-label]="copy.routeLabel">
           @for (step of trackedSteps; track step; let index = $index) {
             <div [class.complete]="index < trackedProgressIndex" [class.current]="index === trackedProgressIndex">
               <span class="progress-icon">{{ index + 1 }}</span><span>{{ step }}</span>
@@ -45,30 +55,100 @@
           }
         </div>
 
-        @if (trackedShipment.status === 'Incidencia') {
-          <div class="tracking-alert"><span class="alert-mark">!</span><div><strong>Hay una actualización pendiente</strong><p>El equipo reportó un retraso. Comparte una nueva hora de entrega cuando esté confirmada.</p></div></div>
+        @if (trackedShipment.status === 'Incident') {
+          <div class="tracking-alert">
+            <span class="alert-mark">!</span>
+            <div>
+              <strong>{{ copy.incidentBannerTitle }}</strong>
+              <p>{{ copy.incidentBannerBody }}</p>
+            </div>
+          </div>
         }
+
+        <section class="tracking-ai-box">
+          <div class="ai-box-head">
+            <span class="eyebrow">{{ copy.trackingAskTitle }}</span>
+            <span class="ai-privacy-chip">{{ copy.trackingPrivacyBadge }}</span>
+          </div>
+          <div class="ai-presets">
+            <button type="button" class="ai-preset-chip" (click)="askTrackingAssistant(copy.trackingAskQuick1)">
+              {{ copy.trackingAskQuick1 }}
+            </button>
+            <button type="button" class="ai-preset-chip" (click)="askTrackingAssistant(copy.trackingAskQuick2)">
+              {{ copy.trackingAskQuick2 }}
+            </button>
+            <button type="button" class="ai-preset-chip guard-chip" (click)="askTrackingAssistant(copy.trackingAskGuardQuery)">
+              🛡 {{ copy.trackingAskGuardTest }}
+            </button>
+          </div>
+          <form class="ai-ask-row" (ngSubmit)="askTrackingAssistant()">
+            <label class="visually-hidden" for="tracking-ask-input">{{ copy.trackingAskPlaceholder }}</label>
+            <input
+              id="tracking-ask-input"
+              name="trackingQuestion"
+              [(ngModel)]="trackingQuestion"
+              maxlength="400"
+              [placeholder]="copy.trackingAskPlaceholder"
+            />
+            <button type="submit" class="button button-primary" [disabled]="trackingAskLoading">
+              {{ trackingAskLoading ? copy.aiAnalyzingBtn : copy.trackingAskBtn }}
+            </button>
+          </form>
+          @if (trackingAskResult; as qa) {
+            <div class="ai-answer-card" [class.guardrail-blocked]="qa.guardrail_intervened" role="status">
+              @if (qa.guardrail_intervened) {
+                <span class="guardrail-pill">🛡 {{ copy.guardrailBlockedBadge }}</span>
+              }
+              <p>{{ qa.answer }}</p>
+              <small class="ai-telemetry">
+                {{ qa.telemetry.engine }} · {{ qa.telemetry.model }} · {{ qa.telemetry.latency_ms }} ms · ${{ qa.telemetry.estimated_cost_usd.toFixed(6) }}
+              </small>
+            </div>
+          }
+        </section>
 
         @if (canConfirmReceipt) {
           <section class="receipt-confirmation">
-            <div class="eyebrow">CONFIRMACIÓN DE DEMOSTRACIÓN</div>
-            <h2>{{ trackedShipment.movementType === 'branch_transfer' ? '¿La sucursal recibió el traslado?' : '¿Ya recibiste tu pedido?' }}</h2>
-            <p>Escribe el código que te compartió el equipo de despacho para registrar la recepción.</p>
+            <div class="eyebrow">{{ copy.confirmEyebrow }}</div>
+            <h2>{{ trackedShipment.movementType === 'branch_transfer' ? copy.confirmTransferQ : copy.confirmDeliveryQ }}</h2>
+            <p>{{ copy.confirmHelp }}</p>
             <form (ngSubmit)="confirmTrackedReceipt()">
-              <label for="receipt-code">Código de recepción</label>
+              <label for="receipt-code">{{ copy.confirmInputLabel }}</label>
               <div class="receipt-form-row">
-                <input id="receipt-code" name="receiptCode" [(ngModel)]="receiptCodeInput" inputmode="numeric" autocomplete="one-time-code" maxlength="4" pattern="[0-9]{4}" placeholder="4 dígitos" required />
-                <button class="button button-primary" type="submit">{{ trackedShipment.movementType === 'branch_transfer' ? 'Confirmar recepción' : 'Confirmar entrega' }}</button>
+                <input
+                  id="receipt-code"
+                  name="receiptCode"
+                  type="text"
+                  [(ngModel)]="receiptCodeInput"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  maxlength="4"
+                  pattern="[0-9]{4}"
+                  [placeholder]="copy.confirmPlaceholder"
+                  [attr.aria-invalid]="receiptError ? 'true' : null"
+                  required
+                />
+                <button class="button button-primary" type="submit">
+                  {{ trackedShipment.movementType === 'branch_transfer' ? copy.confirmTransferBtn : copy.confirmDeliveryBtn }}
+                </button>
               </div>
               @if (receiptError) { <p class="receipt-error" role="alert">{{ receiptError }}</p> }
             </form>
-            <p class="receipt-demo-note">Solo es una simulación de demostración. El backend aún no tiene cuentas ni datos reales.</p>
+            <p class="receipt-demo-note">{{ copy.confirmDemoNote }}</p>
           </section>
-        } @else if (trackedShipment.status === 'Entregado' || trackedShipment.status === 'Recibido') {
-          <div class="receipt-success" role="status">Recepción confirmada en la demostración.</div>
+        } @else if (trackedShipment.status === 'Delivered' || trackedShipment.status === 'Received') {
+          <div class="receipt-success" role="status">
+            <span>✓ {{ copy.confirmSuccess }}</span>
+            <button type="button" class="button button-outline receipt-download-btn" (click)="downloadProofOfDelivery(trackedShipment)">
+              ↓ {{ copy.downloadReceiptBtn }}
+            </button>
+          </div>
         }
 
-        <div class="history-head"><h2>Actualizaciones</h2><span>Más reciente primero</span></div>
+        <div class="history-head"><h2>{{ copy.updatesTitle }}</h2><span>{{ copy.newestFirst }}</span></div>
         <div class="public-timeline">
           @for (item of trackedShipment.events.slice().reverse().filter(isDone); track $index; let index = $index) {
             <div class="public-event">
@@ -79,17 +159,17 @@
           }
         </div>
 
-        <div class="privacy-note"><span class="lock-icon">⌑</span><span>Este seguimiento no muestra ubicación en vivo ni datos personales.</span></div>
+        <div class="privacy-note"><span class="lock-icon">⌑</span><span>{{ copy.privacyNote }}</span></div>
       </section>
     } @else {
       <section class="tracking-card not-found">
         <span class="not-found-icon">?</span>
-        <h1>{{ trackingNotFound ? 'No encontramos ese seguimiento.' : 'Seguimiento no disponible.' }}</h1>
-        <p>Revisa el enlace que te compartieron. Esta demostración solo incluye despachos ficticios del backend local.</p>
-        <button class="button button-primary" (click)="goToDashboard()">Volver a la demostración</button>
+        <h1>{{ trackingNotFound ? copy.notFoundTitle : copy.unavailableTitle }}</h1>
+        <p>{{ copy.notFoundBody }}</p>
+        <button type="button" class="button button-primary" (click)="goToDashboard()">{{ copy.backToDemoBtn }}</button>
       </section>
     }
-    <footer class="tracking-footer">SendaOps <span>·</span> Cada despacho, visible de salida a entrega.</footer>
+    <footer class="tracking-footer">SendaOps <span>·</span> {{ copy.brandTagline }}</footer>
   </main>
 } @else {
   <div class="app-shell">
@@ -98,100 +178,338 @@
         <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
         <span>SendaOps</span>
       </div>
-      <div class="workspace-switcher"><span class="workspace-avatar">M</span><span><strong>Mercado Verde</strong><small>Panel de demostración</small></span><span class="chevron">⌄</span></div>
-      <div class="nav-label">OPERACIÓN</div>
-      <button class="nav-item selected"><span class="nav-icon">◫</span>Resumen</button>
-      <button class="nav-item" (click)="documentShipments()"><span class="nav-icon">↗</span>Despachos <span class="nav-count">{{ shipments.length }}</span></button>
-      <button class="nav-item" (click)="showToast('La vista de conductor estará en la siguiente fase')"><span class="nav-icon">♧</span>Conductores</button>
+      <div class="workspace-switcher">
+        <span class="workspace-avatar">M</span>
+        <span><strong>Green Market</strong><small>{{ copy.demoWorkspace }}</small></span>
+        <span class="chevron">⌄</span>
+      </div>
+      <div class="nav-label">{{ copy.navSection }}</div>
+      <button type="button" class="nav-item selected"><span class="nav-icon">◫</span>{{ copy.navOverview }}</button>
+      <button type="button" class="nav-item" (click)="documentShipments()">
+        <span class="nav-icon">↗</span>{{ copy.navShipments }} <span class="nav-count">{{ shipments.length }}</span>
+      </button>
+      <button type="button" class="nav-item" (click)="openCorridorsModal()">
+        <span class="nav-icon">⇄</span>{{ copy.navCorridors }}
+      </button>
       <div class="sidebar-bottom">
-        <div class="help-card"><span class="help-icon">i</span><strong>{{ apiConnected ? 'API conectada' : 'FastAPI desconectada' }}</strong><p>{{ apiConnected ? 'Los despachos de demo se guardan en SQLite local.' : 'Inicia el backend local para trabajar con la demo.' }}</p></div>
-        <div class="profile-row"><div class="profile-avatar">JC</div><div><strong>Equipo de despacho</strong><small>Plan de demostración</small></div><span class="more">···</span></div>
+        <div class="help-card">
+          <span class="help-icon">i</span>
+          <strong>{{ apiConnected ? copy.apiConnected : copy.apiDisconnected }}</strong>
+          <p>{{ apiConnected ? copy.apiConnectedHint : copy.apiDisconnectedHint }}</p>
+        </div>
+        <div class="profile-row">
+          <div class="profile-avatar">SO</div>
+          <div><strong>{{ copy.dispatchTeam }}</strong><small>{{ workspaceId }}</small></div>
+          <span class="more">···</span>
+        </div>
       </div>
     </aside>
 
     <main class="main-area">
       <header class="topbar">
-        <div class="breadcrumbs">Operación <span>/</span> <strong>Resumen</strong></div>
-        <div class="topbar-actions"><span class="demo-pill"><span class="demo-dot"></span> {{ apiConnected ? 'API DE DEMOSTRACIÓN' : 'API DESCONECTADA' }}</span><button class="icon-button" aria-label="Notificaciones" (click)="showToast('No hay notificaciones nuevas')">♧</button><div class="topbar-avatar">JC</div></div>
+        <div class="breadcrumbs">{{ copy.breadcrumbOps }} <span>/</span> <strong>{{ copy.breadcrumbOverview }}</strong></div>
+        <div class="topbar-actions">
+          <button type="button" class="lang-toggle" (click)="toggleLanguage()" [attr.aria-label]="'Switch language'">
+            {{ lang === 'en' ? 'ES' : 'EN' }}
+          </button>
+          <button type="button" class="reset-btn" (click)="resetDemo()">{{ copy.resetDemo }}</button>
+          <span class="demo-pill"><span class="demo-dot"></span> {{ apiConnected ? copy.apiPillOn : copy.apiPillOff }}</span>
+          <div class="topbar-avatar">SO</div>
+        </div>
       </header>
 
       <div class="page-content">
         <section class="welcome-row">
-          <div><div class="eyebrow">CONTROL DE DISTRIBUCIÓN</div><h1>Despachos en movimiento<span class="title-period">.</span></h1><p>Coordina cada salida y comparte su estado con quien recibe.</p></div>
-          <button class="button button-primary" (click)="showCreate = true"><span class="plus">＋</span> Nuevo despacho</button>
+          <div>
+            <div class="eyebrow">{{ copy.heroEyebrow }}</div>
+            <h1>{{ copy.heroTitle }}<span class="title-period">.</span></h1>
+            <p>{{ copy.heroSubtitle }}</p>
+          </div>
+          <button type="button" class="button button-primary" (click)="openCreateModal()">
+            <span class="plus">＋</span> {{ copy.newDispatch }}
+          </button>
         </section>
 
-        <section class="metric-grid" aria-label="Resumen de distribución">
-          <article class="metric-card"><div class="metric-top"><span>En movimiento</span><span class="metric-icon green-icon">↗</span></div><div class="metric-value">{{ inMotion }}<small> despachos</small></div><div class="metric-foot"><span class="metric-dot green"></span> Entregas y traslados en ruta</div></article>
-          <article class="metric-card"><div class="metric-top"><span>Con incidencia</span><span class="metric-icon amber-icon">!</span></div><div class="metric-value">{{ incidents }}<small> despacho{{ incidents === 1 ? '' : 's' }}</small></div><div class="metric-foot"><span class="metric-dot amber"></span> Requiere actualización</div></article>
-          <article class="metric-card metric-card-dark"><div class="metric-top"><span>En seguimiento</span><span class="metric-icon cream-icon">⌖</span></div><div class="metric-value">{{ shipments.length }}<small> despachos</small></div><div class="metric-foot"><span class="metric-dot pale"></span> Demo local con FastAPI y SQLite</div></article>
+        <section class="metric-grid" aria-label="Distribution summary">
+          <article class="metric-card">
+            <div class="metric-top"><span>{{ copy.metricMotionTitle }}</span><span class="metric-icon green-icon">↗</span></div>
+            <div class="metric-value">{{ inMotion }}<small> {{ inMotion === 1 ? copy.unitShipment : copy.unitShipments }}</small></div>
+            <div class="metric-foot"><span class="metric-dot green"></span> {{ copy.metricMotionFoot }}</div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span>{{ copy.metricIncidentsTitle }}</span><span class="metric-icon amber-icon">!</span></div>
+            <div class="metric-value">{{ incidents }}<small> {{ incidents === 1 ? copy.unitShipment : copy.unitShipments }}</small></div>
+            <div class="metric-foot"><span class="metric-dot amber"></span> {{ copy.metricIncidentsFoot }}</div>
+          </article>
+          <article class="metric-card metric-card-dark">
+            <div class="metric-top"><span>{{ copy.metricTrackedTitle }}</span><span class="metric-icon cream-icon">⌖</span></div>
+            <div class="metric-value">{{ shipments.length }}<small> {{ shipments.length === 1 ? copy.unitShipment : copy.unitShipments }}</small></div>
+            <div class="metric-foot"><span class="metric-dot pale"></span> {{ copy.metricTrackedFoot }}</div>
+          </article>
+        </section>
+
+        <section class="ai-dispatch-card" aria-labelledby="ai-dispatch-heading">
+          <div class="ai-dispatch-head">
+            <div>
+              <div class="eyebrow">{{ copy.aiDispatchEyebrow }}</div>
+              <h2 id="ai-dispatch-heading">{{ copy.aiDispatchTitle }}</h2>
+              <p>{{ copy.aiDispatchSubtitle }}</p>
+            </div>
+            <div class="ai-presets">
+              <button type="button" class="ai-preset-chip" (click)="runAiDispatch(copy.aiPreset1Prompt)">
+                ⚡ {{ copy.aiPreset1Label }}
+              </button>
+              <button type="button" class="ai-preset-chip" (click)="runAiDispatch(copy.aiPreset2Prompt)">
+                ⚡ {{ copy.aiPreset2Label }}
+              </button>
+            </div>
+          </div>
+          <form class="ai-dispatch-form" (ngSubmit)="runAiDispatch()">
+            <label class="visually-hidden" for="ai-dispatch-input">{{ copy.aiDispatchTitle }}</label>
+            <input
+              id="ai-dispatch-input"
+              name="aiDispatchPrompt"
+              [(ngModel)]="aiDispatchPrompt"
+              maxlength="500"
+              [placeholder]="copy.aiDispatchPlaceholder"
+            />
+            <button type="submit" class="button button-primary" [disabled]="aiDispatchLoading">
+              {{ aiDispatchLoading ? copy.aiDispatchWorking : copy.aiDispatchButton }}
+            </button>
+          </form>
+          @if (aiDispatchResult; as res) {
+            <div class="ai-result-banner" role="status">
+              <span>{{ res.summary }}</span>
+              <small class="ai-telemetry">
+                {{ res.telemetry.engine }} · {{ res.telemetry.model }} · {{ res.telemetry.latency_ms }} ms ·
+                {{ res.telemetry.tools_called.join(' → ') || 'direct' }} · ${{ res.telemetry.estimated_cost_usd.toFixed(6) }}
+              </small>
+            </div>
+          }
         </section>
 
         <section class="content-grid">
           <div class="shipments-panel" id="shipments">
-            <div class="section-heading"><div><div class="eyebrow">VISIBILIDAD DE DISTRIBUCIÓN</div><h2>Despachos recientes</h2></div><button class="text-button" (click)="resetFilters()">Ver todos <span>→</span></button></div>
-            <div class="table-toolbar"><div class="filter-groups">
-              <div class="filter-tabs" aria-label="Filtrar por tipo de despacho">
-                @for (filter of movementFilters; track filter) {
-                  <button [class.active]="activeMovementFilter === filter" [attr.aria-pressed]="activeMovementFilter === filter" (click)="activeMovementFilter = filter">{{ filter }}</button>
-                }
+            <div class="section-heading">
+              <div><div class="eyebrow">{{ copy.tableEyebrow }}</div><h2>{{ copy.tableTitle }}</h2></div>
+              <button type="button" class="text-button" (click)="resetFilters()">{{ copy.viewAll }} <span>→</span></button>
+            </div>
+            <div class="table-toolbar">
+              <div class="filter-groups">
+                <div class="filter-tabs" role="group" aria-label="Filter by type">
+                  <button type="button" [class.active]="activeMovementFilter === 'all'" [attr.aria-pressed]="activeMovementFilter === 'all'" (click)="activeMovementFilter = 'all'">{{ copy.filterAllTypes }}</button>
+                  <button type="button" [class.active]="activeMovementFilter === 'customer_delivery'" [attr.aria-pressed]="activeMovementFilter === 'customer_delivery'" (click)="activeMovementFilter = 'customer_delivery'">{{ copy.filterDeliveries }}</button>
+                  <button type="button" [class.active]="activeMovementFilter === 'branch_transfer'" [attr.aria-pressed]="activeMovementFilter === 'branch_transfer'" (click)="activeMovementFilter = 'branch_transfer'">{{ copy.filterTransfers }}</button>
+                </div>
+                <div class="filter-tabs status-filters" role="group" aria-label="Filter by status">
+                  <button type="button" [class.active]="activeStatusFilter === 'all'" [attr.aria-pressed]="activeStatusFilter === 'all'" (click)="activeStatusFilter = 'all'">{{ copy.filterAllStatuses }}</button>
+                  <button type="button" [class.active]="activeStatusFilter === 'In Transit'" [attr.aria-pressed]="activeStatusFilter === 'In Transit'" (click)="activeStatusFilter = 'In Transit'">{{ statusLabel('In Transit') }}</button>
+                  <button type="button" [class.active]="activeStatusFilter === 'Out for Delivery'" [attr.aria-pressed]="activeStatusFilter === 'Out for Delivery'" (click)="activeStatusFilter = 'Out for Delivery'">{{ statusLabel('Out for Delivery') }}</button>
+                  <button type="button" [class.active]="activeStatusFilter === 'Incident'" [attr.aria-pressed]="activeStatusFilter === 'Incident'" (click)="activeStatusFilter = 'Incident'">{{ statusLabel('Incident') }}</button>
+                </div>
               </div>
-              <div class="filter-tabs status-filters" aria-label="Filtrar por estado">
-                @for (filter of statusFilters; track filter) {
-                  <button [class.active]="activeStatusFilter === filter" [attr.aria-pressed]="activeStatusFilter === filter" (click)="activeStatusFilter = filter">{{ filter }}</button>
-                }
-              </div>
-            </div><label class="search-box"><span>⌕</span><input [(ngModel)]="search" name="shipmentSearch" placeholder="Buscar despacho" aria-label="Buscar despacho" /></label></div>
+              <search>
+                <label class="search-box">
+                  <span>⌕</span>
+                  <input
+                    [(ngModel)]="search"
+                    name="shipmentSearch"
+                    type="search"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    [placeholder]="copy.searchPlaceholder"
+                    [attr.aria-label]="copy.searchPlaceholder"
+                  />
+                </label>
+              </search>
+            </div>
 
             <div class="shipment-table-wrap">
               <table class="shipment-table">
-                <thead><tr><th>QUIÉN RECIBE / REFERENCIA</th><th>DESTINO</th><th>ESTADO</th><th>ACTUALIZACIÓN</th><th></th></tr></thead>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ copy.colRecipient }}</th>
+                    <th scope="col">{{ copy.colDestination }}</th>
+                    <th scope="col">{{ copy.colStatus }}</th>
+                    <th scope="col">{{ copy.colUpdated }}</th>
+                    <th scope="col"></th>
+                  </tr>
+                </thead>
                 <tbody>
                   @for (shipment of filteredShipments; track shipment.id) {
-                    <tr [class.row-selected]="selected?.id === shipment.id" (click)="selectedId = shipment.id" (keydown.enter)="selectedId = shipment.id" tabindex="0">
-                      <td><div class="customer-cell"><span class="customer-avatar" [class.avatar-blue]="shipment.id.endsWith('2')" [class.avatar-orange]="shipment.id.endsWith('6')" [class.avatar-violet]="shipment.id.endsWith('9')">{{ shipment.recipient.slice(0, 1) }}</span><span><strong>{{ shipment.recipient }}</strong><small class="movement-type">{{ shipment.movementType === 'branch_transfer' ? 'Traslado entre sucursales' : 'Entrega a cliente' }}</small><small>{{ shipment.reference }} · {{ shipment.id }}</small></span></div></td>
-                      <td><span class="destination-cell">{{ shipment.destination }}</span><small class="origin-cell">Desde {{ shipment.origin }}</small></td>
-                      <td><span class="status-pill" [ngClass]="statusClass(shipment.status)"><i></i>{{ shipment.status }}</span></td>
+                    <tr
+                      [class.row-selected]="selected?.id === shipment.id"
+                      (click)="selectShipment(shipment.id)"
+                      (keydown.enter)="selectShipment(shipment.id)"
+                      tabindex="0"
+                    >
+                      <td>
+                        <div class="customer-cell">
+                          <span
+                            class="customer-avatar"
+                            [class.avatar-blue]="shipment.id.endsWith('2')"
+                            [class.avatar-orange]="shipment.id.endsWith('6')"
+                            [class.avatar-violet]="shipment.id.endsWith('9')"
+                          >
+                            {{ shipment.recipient.slice(0, 1) }}
+                          </span>
+                          <span>
+                            <strong>{{ shipment.recipient }}</strong>
+                            <small class="movement-type">
+                              {{ shipment.movementType === 'branch_transfer' ? copy.typeTransfer : copy.typeDelivery }}
+                            </small>
+                            <small>{{ shipment.reference }} · {{ shipment.id }}</small>
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="destination-cell">{{ shipment.destination }}</span>
+                        <small class="origin-cell">{{ copy.fromPrefix }} {{ shipment.origin }}</small>
+                      </td>
+                      <td>
+                        <span class="status-pill" [ngClass]="statusClass(shipment.status)">
+                          <i></i>{{ statusLabel(shipment.status) }}
+                        </span>
+                      </td>
                       <td><span class="updated-cell">{{ shipment.updated }}</span></td>
-                      <td><button class="row-menu" [attr.aria-label]="'Ver ' + shipment.id" (click)="$event.stopPropagation(); selectedId = shipment.id">···</button></td>
+                      <td>
+                        <button
+                          type="button"
+                          class="row-menu"
+                          [attr.aria-label]="shipment.id"
+                          (click)="$event.stopPropagation(); selectShipment(shipment.id)"
+                        >···</button>
+                      </td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="5" class="empty-cell">{{ apiConnected ? 'No hay despachos que coincidan con esta búsqueda.' : 'Conecta FastAPI para cargar los despachos de demostración.' }}</td></tr>
+                    <tr>
+                      <td colspan="5" class="empty-cell">{{ apiConnected ? copy.emptyMatches : copy.emptyOffline }}</td>
+                    </tr>
                   }
                 </tbody>
               </table>
             </div>
-            <div class="table-footer"><span>Mostrando {{ filteredShipments.length }} de {{ shipments.length }} despachos de demostración</span><span class="table-footer-note"><span class="demo-dot"></span> Sin GPS en tiempo real</span></div>
+            <div class="table-footer">
+              <span>{{ copy.showingOf }} {{ filteredShipments.length }} / {{ shipments.length }}</span>
+              <span class="table-footer-note"><span class="demo-dot"></span> {{ copy.footerDemoNote }}</span>
+            </div>
           </div>
 
           @if (selected; as shipment) {
             <aside class="detail-panel">
-              <div class="detail-top"><div><div class="eyebrow">VISTA RÁPIDA</div><h2>Detalle del despacho</h2></div><button class="detail-more" aria-label="Más opciones">···</button></div>
-              <div class="detail-customer"><span class="detail-avatar">{{ shipment.recipient.slice(0, 1) }}</span><div><strong>{{ shipment.recipient }}</strong><small>{{ shipment.movementType === 'branch_transfer' ? 'Traslado entre sucursales' : 'Entrega a cliente' }} · {{ shipment.reference }}</small></div></div>
-              <div class="detail-id-row"><span>REFERENCIA DE SEGUIMIENTO</span><strong>{{ shipment.id }}</strong></div>
-              <div class="route-card">
-                <div class="route-title"><span class="route-label">RECORRIDO</span><span class="route-badge">Demostración</span></div>
-                <div class="route-stops"><div class="route-stop"><span class="route-origin-dot"></span><span><small>ORIGEN</small><strong>{{ shipment.origin }}</strong></span></div><div class="route-connector"><span></span></div><div class="route-stop"><span class="route-destination-dot"></span><span><small>{{ shipment.movementType === 'branch_transfer' ? 'SUCURSAL RECEPTORA' : 'DESTINO' }}</small><strong>{{ shipment.destination }}</strong></span></div></div>
-                <div class="route-caption"><span>↗</span> Recorrido ilustrativo · no representa GPS en vivo</div>
+              <div class="detail-top">
+                <div><div class="eyebrow">{{ copy.detailEyebrow }}</div><h2>{{ copy.detailTitle }}</h2></div>
+                <button type="button" class="detail-more" aria-label="More options">···</button>
               </div>
-              <div class="detail-status-row"><span>Estado actual</span><span class="status-pill" [ngClass]="statusClass(shipment.status)"><i></i>{{ shipment.status }}</span></div>
-              <div class="detail-eta"><span>Ventana estimada</span><strong>{{ shipment.eta }}</strong></div>
+              <div class="detail-customer">
+                <span class="detail-avatar">{{ shipment.recipient.slice(0, 1) }}</span>
+                <div>
+                  <strong>{{ shipment.recipient }}</strong>
+                  <small>{{ shipment.movementType === 'branch_transfer' ? copy.typeTransfer : copy.typeDelivery }} · {{ shipment.reference }}</small>
+                </div>
+              </div>
+              <div class="detail-id-row"><span>{{ copy.trackingRef }}</span><strong>{{ shipment.id }}</strong></div>
+              <div class="route-card">
+                <div class="route-title"><span class="route-label">{{ copy.routeLabel }}</span><span class="route-badge">{{ copy.routeBadge }}</span></div>
+                <div class="route-stops">
+                  <div class="route-stop"><span class="route-origin-dot"></span><span><small>{{ copy.originLabel }}</small><strong>{{ shipment.origin }}</strong></span></div>
+                  <div class="route-connector"><span></span></div>
+                  <div class="route-stop"><span class="route-destination-dot"></span><span><small>{{ shipment.movementType === 'branch_transfer' ? copy.destTransferLabel : copy.destDeliveryLabel }}</small><strong>{{ shipment.destination }}</strong></span></div>
+                </div>
+                <div class="route-caption"><span>↗</span> {{ copy.routeCaption }}</div>
+              </div>
+              <div class="detail-status-row">
+                <span>{{ copy.currentStatus }}</span>
+                <span class="status-pill" [ngClass]="statusClass(shipment.status)"><i></i>{{ statusLabel(shipment.status) }}</span>
+              </div>
+              <div class="detail-eta"><span>{{ copy.etaWindow }}</span><strong>{{ shipment.eta }}</strong></div>
+
               @if (!isTerminal(shipment)) {
-                <div class="receipt-code-card"><span>CÓDIGO DE RECEPCIÓN · DEMO</span><strong>{{ shipment.receiptCode }}</strong><small>Compártelo con quien recibe para simular la confirmación.</small></div>
+                <div class="receipt-code-card">
+                  <span>{{ copy.pinDemoLabel }}</span>
+                  <strong>{{ shipment.receiptCode }}</strong>
+                  <small>{{ copy.pinDemoHelp }}</small>
+                </div>
               }
-              <div class="activity-title"><h3>Actividad</h3><span>Actualizado {{ shipment.updated }}</span></div>
-              <div class="activity-list">
-                @for (item of shipment.events.slice().filter(isDone).reverse().slice(0, 3); track $index; let index = $index) {
-                  <div class="activity-item"><span class="activity-marker" [class.latest]="index === 0"></span><div><strong>{{ item.title }}</strong><small>{{ item.time }} · {{ item.detail }}</small></div></div>
+
+              <div class="qr-card">
+                <img [src]="qrImageUrl(shipment.id)" [alt]="'QR code for ' + shipment.id" width="76" height="76" />
+                <div>
+                  <span class="eyebrow">{{ copy.scanQrLabel }}</span>
+                  <small>{{ shipment.id }} · {{ shipment.destination }}</small>
+                </div>
+              </div>
+
+              <div class="ai-copilot-box">
+                <div class="ai-copilot-head">
+                  <span>{{ copy.aiCopilotTitle }}</span>
+                  <button
+                    type="button"
+                    class="button button-outline ai-analyze-btn"
+                    (click)="runAiTriage(shipment.id)"
+                    [disabled]="aiTriageLoading"
+                  >
+                    {{ aiTriageLoading ? copy.aiAnalyzingBtn : copy.aiAnalyzeBtn }}
+                  </button>
+                </div>
+                @if (aiTriageResult; as triage) {
+                  <div class="ai-triage-body">
+                    <div class="ai-risk-row">
+                      <span class="ai-risk-badge" [class.high]="triage.risk_level === 'HIGH'">RISK: {{ triage.risk_level }}</span>
+                      <small>{{ triage.route_insight }}</small>
+                    </div>
+                    <p><strong>{{ copy.aiActionLabel }}:</strong> {{ triage.recommended_action }}</p>
+                    <div class="ai-draft-box">
+                      <span>{{ copy.aiDraftLabel }}</span>
+                      <p>{{ triage.customer_update_draft }}</p>
+                      <button type="button" class="text-button" (click)="copyTriageDraft()">
+                        {{ draftCopied ? copy.draftCopied : copy.copyDraft }}
+                      </button>
+                    </div>
+                    <small class="ai-telemetry">
+                      {{ triage.telemetry.engine }} · {{ triage.telemetry.model }} · {{ triage.telemetry.latency_ms }} ms · ${{ triage.telemetry.estimated_cost_usd.toFixed(6) }}
+                    </small>
+                  </div>
                 }
               </div>
-              <div class="detail-actions"><button class="button button-outline" (click)="copyLink(shipment.id)"><span class="share-icon">↗</span>{{ copiedId === shipment.id ? 'Enlace copiado' : 'Copiar enlace' }}</button><button class="button button-primary" (click)="openTracking(shipment.id)">Ver seguimiento <span>→</span></button></div>
-              <div class="demo-controls"><div class="demo-controls-heading"><span>ACCIONES DE DEMOSTRACIÓN</span><span class="demo-dot"></span></div><div class="demo-control-buttons"><button (click)="advanceStatus()" [disabled]="isTerminal(shipment)">{{ advanceActionLabel(shipment) }}</button><button (click)="reportIncident()" [disabled]="isTerminal(shipment)">Reportar incidencia</button></div></div>
+
+              <div class="activity-title"><h3>{{ copy.activityTitle }}</h3><span>{{ copy.updatedPrefix }} {{ shipment.updated }}</span></div>
+              <div class="activity-list">
+                @for (item of shipment.events.slice().filter(isDone).reverse().slice(0, 3); track $index; let index = $index) {
+                  <div class="activity-item">
+                    <span class="activity-marker" [class.latest]="index === 0"></span>
+                    <div><strong>{{ item.title }}</strong><small>{{ item.time }} · {{ item.detail }}</small></div>
+                  </div>
+                }
+              </div>
+              <div class="detail-actions">
+                <button type="button" class="button button-outline" (click)="copyLink(shipment.id)">
+                  <span class="share-icon">↗</span>{{ copiedId === shipment.id ? copy.linkCopied : copy.copyLink }}
+                </button>
+                <button type="button" class="button button-primary" (click)="openTracking(shipment.id)">
+                  {{ copy.viewTracking }} <span>→</span>
+                </button>
+              </div>
+              <div class="demo-controls">
+                <div class="demo-controls-heading"><span>{{ copy.demoControlsHeading }}</span><span class="demo-dot"></span></div>
+                <div class="demo-control-buttons">
+                  <button type="button" (click)="advanceStatus()" [disabled]="isTerminal(shipment)">{{ advanceActionLabel(shipment) }}</button>
+                  <button type="button" (click)="reportIncident()" [disabled]="isTerminal(shipment)">{{ copy.reportIncident }}</button>
+                </div>
+              </div>
             </aside>
           }
         </section>
 
-        <footer class="app-footer"><span>© 2026 SendaOps · Prototipo de distribución</span><span><a href="mailto:hola@sendaops.demo">Comentarios</a><span>·</span><a href="#privacidad" (click)="$event.preventDefault(); showToast('Esta demo usa el backend local y no transmite datos a un servicio alojado')">Privacidad</a></span></footer>
+        <footer class="app-footer">
+          <span>{{ copy.footerCopy }}</span>
+          <span>
+            <button type="button" class="footer-link-btn" (click)="showArchitecture = true">{{ copy.feedbackLink }}</button>
+            <span>·</span>
+            <button type="button" class="footer-link-btn" (click)="showToast(copy.confirmDemoNote)">{{ copy.privacyLink }}</button>
+          </span>
+        </footer>
       </div>
     </main>
   </div>
@@ -200,29 +518,96 @@
 @if (showCreate) {
   <div class="modal-backdrop" (click)="$event.target === $event.currentTarget && (showCreate = false)">
     <div class="create-modal" role="dialog" aria-modal="true" aria-labelledby="create-title" tabindex="-1">
-      <div class="modal-heading"><div><div class="eyebrow">NUEVO REGISTRO</div><h2 id="create-title">Crear un despacho</h2></div><button class="modal-close" aria-label="Cerrar" (click)="showCreate = false">×</button></div>
-      <p class="modal-intro">Crea un registro ficticio para probar el seguimiento y la recepción.</p>
+      <div class="modal-heading">
+        <div><div class="eyebrow">{{ copy.createEyebrow }}</div><h2 id="create-title">{{ copy.createTitle }}</h2></div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="showCreate = false">×</button>
+      </div>
+      <p class="modal-intro">{{ copy.createIntro }}</p>
       <form (ngSubmit)="createShipment()">
-        <label>Tipo de despacho
-          <select [(ngModel)]="movementType" name="movementType">
-            <option value="customer_delivery">Entrega a cliente</option>
-            <option value="branch_transfer">Traslado entre sucursales</option>
-          </select>
-        </label>
-        <label>{{ movementType === 'branch_transfer' ? 'Sucursal que recibe' : 'Nombre del cliente' }}
-          <input [(ngModel)]="customer" name="recipient" required maxlength="60" [placeholder]="movementType === 'branch_transfer' ? 'Ej. Sucursal San Miguel' : 'Ej. Tienda Las Palmas'" />
-        </label>
-        <label>{{ movementType === 'branch_transfer' ? 'Referencia del traslado' : 'Referencia del pedido' }}
-          <input [(ngModel)]="reference" name="reference" required maxlength="40" [placeholder]="movementType === 'branch_transfer' ? 'Ej. Traslado TR-120' : 'Ej. Pedido LP-120'" />
-        </label>
-        <label>{{ movementType === 'branch_transfer' ? 'Sucursal de destino' : 'Zona de entrega' }}
-          <select [(ngModel)]="destination" name="destination">
-            @for (place of destinations; track place) { <option [value]="place">{{ place }}</option> }
-          </select>
-        </label>
-        <div class="modal-info"><span>i</span><p>Usa datos ficticios. La demo no gestiona cuentas ni información de clientes reales.</p></div>
-        <div class="modal-actions"><button type="button" class="button button-outline" (click)="showCreate = false">Cancelar</button><button type="submit" class="button button-primary">Crear despacho <span>→</span></button></div>
+        <label for="create-type">{{ copy.createTypeLabel }}</label>
+        <select id="create-type" [(ngModel)]="movementType" name="movementType">
+          <option value="customer_delivery">{{ copy.typeDelivery }}</option>
+          <option value="branch_transfer">{{ copy.typeTransfer }}</option>
+        </select>
+        <label for="create-recipient">{{ movementType === 'branch_transfer' ? copy.createRecipientBranch : copy.createRecipientCustomer }}</label>
+        <input id="create-recipient" [(ngModel)]="customer" name="recipient" required maxlength="60" placeholder="e.g. Las Palmas Store" />
+        <label for="create-reference">{{ movementType === 'branch_transfer' ? copy.createRefBranch : copy.createRefCustomer }}</label>
+        <input id="create-reference" [(ngModel)]="reference" name="reference" required maxlength="40" placeholder="e.g. Order LP-120" />
+        <label for="create-destination">{{ movementType === 'branch_transfer' ? copy.createDestBranch : copy.createDestCustomer }}</label>
+        <select id="create-destination" [(ngModel)]="destination" name="destination">
+          @for (place of destinations; track place) { <option [value]="place">{{ place }}</option> }
+        </select>
+        <div class="modal-info"><span>i</span><p>{{ copy.createDemoWarn }}</p></div>
+        <div class="modal-actions">
+          <button type="button" class="button button-outline" (click)="showCreate = false">{{ copy.cancel }}</button>
+          <button type="submit" class="button button-primary">{{ copy.createSubmit }} <span>→</span></button>
+        </div>
       </form>
+    </div>
+  </div>
+}
+
+@if (showCorridors) {
+  <div class="modal-backdrop" (click)="$event.target === $event.currentTarget && (showCorridors = false)">
+    <div class="create-modal wide-modal" role="dialog" aria-modal="true" aria-labelledby="corridors-title" tabindex="-1">
+      <div class="modal-heading">
+        <div><div class="eyebrow">{{ copy.corridorsEyebrow }}</div><h2 id="corridors-title">{{ copy.corridorsTitle }}</h2></div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="showCorridors = false">×</button>
+      </div>
+      <p class="modal-intro">{{ copy.corridorsSubtitle }}</p>
+      @if (corridorsLoading) {
+        <p class="muted">{{ copy.corridorsLoading }}</p>
+      } @else {
+        <div class="corridor-list">
+          @for (corridor of corridors; track corridor.origin + '-' + corridor.destination) {
+            <div class="corridor-row">
+              <div>
+                <strong>{{ corridor.origin }} → {{ corridor.destination }}</strong>
+                <small>{{ corridor.hub_note }} · {{ corridor.distance_km }} km · {{ corridor.typical_eta }}</small>
+              </div>
+              <div class="corridor-badges">
+                <span class="corridor-stat">{{ corridor.active_count }} {{ copy.corridorsActiveLabel }}</span>
+                <span class="corridor-stat" [class.warn]="corridor.incident_count > 0">{{ corridor.incident_count }} {{ copy.corridorsIncidentsLabel }}</span>
+                <span class="corridor-stat">{{ corridor.total_count }} {{ copy.corridorsTotalLabel }}</span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+      <div class="modal-actions">
+        <button type="button" class="button button-primary" (click)="showCorridors = false">{{ copy.corridorsClose }}</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (showArchitecture) {
+  <div class="modal-backdrop" (click)="$event.target === $event.currentTarget && (showArchitecture = false)">
+    <div class="create-modal wide-modal" role="dialog" aria-modal="true" aria-labelledby="arch-title" tabindex="-1">
+      <div class="modal-heading">
+        <div><div class="eyebrow">{{ copy.archModalEyebrow }}</div><h2 id="arch-title">{{ copy.archModalTitle }}</h2></div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="showArchitecture = false">×</button>
+      </div>
+      <p class="modal-intro">
+        Angular 22 SPA on AWS Amplify Gen 3 (Free Tier) + FastAPI / SQLite WAL + Amazon Bedrock Converse API with Guardrails.
+      </p>
+      <div class="corridor-list">
+        <div class="corridor-row">
+          <div><strong>AWS Amplify Gen 3 Hosting</strong><small>Static SPA + global CDN edge cache</small></div>
+          <span class="corridor-stat">$0.00 / mo (Free Tier)</span>
+        </div>
+        <div class="corridor-row">
+          <div><strong>Amazon Bedrock Converse + Tool Use</strong><small>Claude Haiku 4.5 (~450 tokens / dispatch)</small></div>
+          <span class="corridor-stat">~$0.001 / dispatch</span>
+        </div>
+        <div class="corridor-row">
+          <div><strong>Security & Isolation</strong><small>X-Workspace-Id + ?ws= QR scope + zero-PIN public QA</small></div>
+          <span class="corridor-stat">Guardrail Ready</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="button button-primary" (click)="showArchitecture = false">{{ copy.archModalClose }}</button>
+      </div>
     </div>
   </div>
 }

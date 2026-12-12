@@ -6,7 +6,8 @@
   "scripts": {
     "start": "ng serve --proxy-config proxy.conf.json",
     "build": "ng build",
-    "watch": "ng build --watch --configuration development"
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test --watch=false"
   },
   "dependencies": {
     "@angular/common": "^22.3.0",
@@ -21,6 +22,8 @@
     "@angular/build": "^22.3.0",
     "@angular/cli": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
-    "typescript": "~6.0.2"
+    "jsdom": "^31.2.0",
+    "typescript": "~6.0.2",
+    "vitest": "^5.1.2"
   }
 }
