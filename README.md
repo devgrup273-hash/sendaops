@@ -118,3 +118,4 @@ pnpm build
 ## License
 
 Released under the [MIT License](LICENSE).
+<!-- Auto-deploy test 2026-12-12 13:54:47 -->
