@@ -4,8 +4,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from app import main, store
 from fastapi.testclient import TestClient
+
+from app import main, store
 
 
 @pytest.fixture()
