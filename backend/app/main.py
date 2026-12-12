@@ -345,3 +345,54 @@ def get_map_data(workspace_id: str = Depends(get_workspace_id)) -> dict[str, obj
         "center": {"lat": 13.6929, "lng": -89.2182},  # San Salvador
         "zoom": 10,
     }
+
+
+class PredictDelayRequest(InputModel):
+    shipmentId: str = Field(min_length=3, max_length=24)
+    lang: Literal["en", "es"] = "en"
+
+
+class OptimizeRouteRequest(InputModel):
+    origin: str = Field(min_length=2, max_length=80)
+    destinations: list[str] = Field(min_length=2, max_length=10)
+    lang: Literal["en", "es"] = "en"
+
+
+class ConsolidationRequest(InputModel):
+    lang: Literal["en", "es"] = "en"
+
+
+@app.post("/api/predict/delay")
+async def predict_delay(
+    payload: PredictDelayRequest,
+    workspace_id: str = Depends(get_workspace_id),
+) -> dict[str, object]:
+    """Predict potential delays for a shipment using AI."""
+    from app.predictive import predict_delays
+    
+    try:
+        return await predict_delays(workspace_id, payload.shipmentId, payload.lang)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Shipment not found.") from exc
+
+
+@app.post("/api/predict/optimize-route")
+async def optimize_route_endpoint(
+    payload: OptimizeRouteRequest,
+    workspace_id: str = Depends(get_workspace_id),
+) -> dict[str, object]:
+    """Optimize delivery route for multiple destinations."""
+    from app.predictive import optimize_route
+    
+    return await optimize_route(workspace_id, payload.origin, payload.destinations, payload.lang)
+
+
+@app.post("/api/predict/consolidate")
+async def consolidate_shipments(
+    payload: ConsolidationRequest,
+    workspace_id: str = Depends(get_workspace_id),
+) -> dict[str, object]:
+    """Suggest shipment consolidation opportunities."""
+    from app.predictive import suggest_consolidation
+    
+    return await suggest_consolidation(workspace_id, payload.lang)

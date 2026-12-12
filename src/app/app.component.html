@@ -254,6 +254,9 @@
         <!-- Analytics Dashboard -->
         <app-analytics-dashboard [shipments]="shipments"></app-analytics-dashboard>
 
+        <!-- Predictive AI Panel -->
+        <app-predictive-panel [selectedShipment]="selected || null" [workspaceId]="workspaceId"></app-predictive-panel>
+
         <section class="ai-dispatch-card" aria-labelledby="ai-dispatch-heading">
           <div class="ai-dispatch-head">
             <div>
