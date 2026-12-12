@@ -296,3 +296,52 @@ async def tracking_ask(
         return await run_public_tracking_qa(workspace_id, shipment_id, payload.question, payload.lang)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Shipment not found.") from exc
+
+
+@app.get("/api/map/data")
+def get_map_data(workspace_id: str = Depends(get_workspace_id)) -> dict[str, object]:
+    """
+    Returns geographic data for the interactive map:
+    - All shipments in transit with their origin/destination coordinates
+    - City locations
+    - Active routes
+    """
+    from app.geo_data import get_all_cities, get_city_coords
+
+    shipments = list_shipments(workspace_id)
+    active_shipments = [
+        s for s in shipments if s["status"] in ("In Transit", "Out for Delivery", "Incident")
+    ]
+
+    # Build shipment markers with coordinates
+    shipment_markers = []
+    for shipment in active_shipments:
+        origin_coords = get_city_coords(str(shipment["origin"]))
+        dest_coords = get_city_coords(str(shipment["destination"]))
+
+        if origin_coords and dest_coords:
+            shipment_markers.append({
+                "id": shipment["id"],
+                "recipient": shipment["recipient"],
+                "reference": shipment["reference"],
+                "status": shipment["status"],
+                "origin": {
+                    "name": shipment["origin"],
+                    "lat": origin_coords["lat"],
+                    "lng": origin_coords["lng"],
+                },
+                "destination": {
+                    "name": shipment["destination"],
+                    "lat": dest_coords["lat"],
+                    "lng": dest_coords["lng"],
+                },
+                "movementType": shipment["movementType"],
+                "eta": shipment["eta"],
+            })
+
+    return {
+        "shipments": shipment_markers,
+        "cities": get_all_cities(),
+        "center": {"lat": 13.6929, "lng": -89.2182},  # San Salvador
+        "zoom": 10,
+    }

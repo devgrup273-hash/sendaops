@@ -4,6 +4,7 @@ import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 
 import { COPY, CanonicalStatus, CopyDict, Lang, STATUS_CSS, STATUS_LABELS, STATUS_VALUES } from './i18n';
+import { MapComponent } from './map/map.component';
 
 type MovementType = 'customer_delivery' | 'branch_transfer';
 type MovementFilter = 'all' | 'customer_delivery' | 'branch_transfer';
@@ -96,7 +97,7 @@ function getOrCreateWorkspaceId(): string {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MapComponent],
   templateUrl: './app.component.html',
 })
 export class AppComponent implements OnInit, OnDestroy {
