@@ -8,12 +8,11 @@ from __future__ import annotations
 import json
 import os
 import re
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Literal
 
 import boto3
 
-from app.geo_data import CITY_COORDINATES, get_city_coords
 from app.store import HUB_ROUTES, get_shipment, list_shipments
 
 
@@ -162,7 +161,7 @@ Provide a JSON response with this structure:
             }
         }
         
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         return {
             "shipment_id": shipment_id,
             "error": str(e),
@@ -172,7 +171,7 @@ Provide a JSON response with this structure:
                 "confidence": "low",
                 "factors": ["Unable to analyze"],
                 "recommendations": ["Check system status"],
-                "explanation": f"Prediction unavailable: {str(e)}"
+                "explanation": f"Prediction unavailable: {e!s}"
             },
             "telemetry": {
                 "engine": "bedrock",
@@ -289,14 +288,14 @@ Provide a JSON response with:
             }
         }
         
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         return {
             "origin": origin,
             "destinations": destinations,
             "error": str(e),
             "optimization": {
                 "optimized_order": destinations,
-                "reasoning": f"Optimization unavailable: {str(e)}",
+                "reasoning": f"Optimization unavailable: {e!s}",
                 "estimated_total_time": "N/A",
                 "efficiency_gain": "0%",
                 "recommendations": ["Try again later"]
@@ -431,7 +430,7 @@ Provide recommendations in JSON:
             }
         }
         
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         return {
             "opportunities": opportunities,
             "error": str(e),
