@@ -485,16 +485,24 @@ export class AppComponent implements OnInit, OnDestroy {
     this.http.post<Shipment>(apiUrl('/api/shipments'), payload, { headers: this.headers }).subscribe({
       next: (shipment) => {
         console.log('✅ Shipment created successfully:', shipment);
+        console.log('🔧 Step 1: Setting selectedId');
         this.selectedId = shipment.id;
+        console.log('🔧 Step 2: Clearing aiTriageResult');
         this.aiTriageResult = null;
+        console.log('🔧 Step 3: Resetting form fields');
         this.customer = '';
         this.reference = '';
         this.destination = 'San Salvador';
         this.movementType = 'customer_delivery';
+        console.log('🔧 Step 4: Closing modal');
         this.showCreate = false;
+        console.log('🔧 Step 5: Resetting loading flag');
         this.createLoading = false;
+        console.log('🔧 Step 6: Reloading shipments');
         this.reloadShipments();
+        console.log('🔧 Step 7: Showing toast');
         this.showToast(`${shipment.id} · ${this.copy.shipmentCreatedToast}`);
+        console.log('🔧 Step 8: ALL DONE!');
       },
       error: (err) => {
         console.error('🔴 Failed to create shipment:', err);
