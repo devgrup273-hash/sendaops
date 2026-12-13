@@ -60,6 +60,13 @@ test('PRODUCCIÓN - Create dispatch DEBE FUNCIONAR SIN BUGS', async ({ page }) =
   });
   await page.waitForTimeout(3000);
   
+  // Check which bundle is loaded
+  const bundleHash = await page.evaluate(() => {
+    const scripts = Array.from(document.querySelectorAll('script[src*="main-"]'));
+    return scripts.map(s => s.src).join(', ');
+  });
+  console.log('📦 Bundle cargado:', bundleHash || 'No encontrado');
+  
   await page.screenshot({ 
     path: 'e2e/final-real/01-homepage.png',
     fullPage: true 
