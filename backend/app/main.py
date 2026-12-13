@@ -46,14 +46,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-allowed_origins = [
-    origin.strip()
-    for origin in os.getenv(
-        "SENDAOPS_ALLOWED_ORIGINS", 
-        "http://localhost:4200,http://127.0.0.1:4200,https://sendaops-vfyf29.amplify.app"
-    ).split(",")
-    if origin.strip()
-]
+allowed_origins = ["*"]  # Allow all origins for hackathon demo (use env var SENDAOPS_ALLOWED_ORIGINS for production)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
