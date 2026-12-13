@@ -441,13 +441,13 @@ export class AppComponent implements OnInit, OnDestroy {
 
   createShipment(): void {
     if (this.createLoading) return; // Prevenir doble click
-    this.createLoading = true;
     
     // Fix: setTimeout to allow Angular ngModel binding to update
-    // Build timestamp: 2026-12-13T19:12:00Z
     // This ensures form values are propagated before validation
-    const _buildVersion = '2026-12-13-19:17'; // Force rebuild
     setTimeout(() => {
+      if (this.createLoading) return; // Check again after timeout
+      this.createLoading = true;
+      
       console.log('📤 Creating shipment with values:', {
         customer: this.customer,
         reference: this.reference,
