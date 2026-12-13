@@ -441,73 +441,67 @@ export class AppComponent implements OnInit, OnDestroy {
 
   createShipment(): void {
     if (this.createLoading) return; // Prevenir doble click
+    this.createLoading = true;
     
-    // Fix: setTimeout to allow Angular ngModel binding to update
-    // This ensures form values are propagated before validation
-    setTimeout(() => {
-      if (this.createLoading) return; // Check again after timeout
-      this.createLoading = true;
-      
-      console.log('📤 Creating shipment with values:', {
+    console.log('📤 Creating shipment with values:', {
+      customer: this.customer,
+      reference: this.reference,
+      destination: this.destination,
+    });
+
+    // Validación mejorada con feedback
+    if (!this.customer || !this.customer.trim() || !this.reference || !this.reference.trim()) {
+      console.warn('⚠️ Create shipment validation failed:', {
         customer: this.customer,
         reference: this.reference,
-        destination: this.destination,
+        customerEmpty: !this.customer || !this.customer.trim(),
+        referenceEmpty: !this.reference || !this.reference.trim(),
       });
-
-      // Validación mejorada con feedback
-      if (!this.customer || !this.customer.trim() || !this.reference || !this.reference.trim()) {
-        console.warn('⚠️ Create shipment validation failed:', {
-          customer: this.customer,
-          reference: this.reference,
-          customerEmpty: !this.customer || !this.customer.trim(),
-          referenceEmpty: !this.reference || !this.reference.trim(),
-        });
-        
-        this.createLoading = false;
-        
-        // Mostrar mensaje de error al usuario
-        if (!this.customer || !this.customer.trim()) {
-          this.showToast(this.copy.createRecipientCustomer + ' is required');
-          return;
-        }
-        if (!this.reference || !this.reference.trim()) {
-          this.showToast(this.copy.createRefCustomer + ' is required');
-          return;
-        }
+      
+      this.createLoading = false;
+      
+      // Mostrar mensaje de error al usuario
+      if (!this.customer || !this.customer.trim()) {
+        this.showToast(this.copy.createRecipientCustomer + ' is required');
         return;
       }
+      if (!this.reference || !this.reference.trim()) {
+        this.showToast(this.copy.createRefCustomer + ' is required');
+        return;
+      }
+      return;
+    }
 
-      const payload = {
-        movementType: this.movementType,
-        recipient: this.customer.trim(),
-        reference: this.reference.trim(),
-        origin: 'Santa Tecla',
-        destination: this.destination,
-      };
+    const payload = {
+      movementType: this.movementType,
+      recipient: this.customer.trim(),
+      reference: this.reference.trim(),
+      origin: 'Santa Tecla',
+      destination: this.destination,
+    };
 
-      console.log('📤 Sending POST request:', payload);
+    console.log('📤 Sending POST request:', payload);
 
-      this.http.post<Shipment>(apiUrl('/api/shipments'), payload, { headers: this.headers }).subscribe({
-        next: (shipment) => {
-          console.log('✅ Shipment created successfully:', shipment);
-          this.selectedId = shipment.id;
-          this.aiTriageResult = null;
-          this.customer = '';
-          this.reference = '';
-          this.destination = 'San Salvador';
-          this.movementType = 'customer_delivery';
-          this.showCreate = false;
-          this.createLoading = false;
-          this.reloadShipments();
-          this.showToast(`${shipment.id} · ${this.copy.shipmentCreatedToast}`);
-        },
-        error: (err) => {
-          console.error('🔴 Failed to create shipment:', err);
-          this.createLoading = false;
-          this.showToast(this.copy.apiDisconnectedHint);
-        },
-      });
-    }, 100); // 100ms delay para que Angular actualice ngModel
+    this.http.post<Shipment>(apiUrl('/api/shipments'), payload, { headers: this.headers }).subscribe({
+      next: (shipment) => {
+        console.log('✅ Shipment created successfully:', shipment);
+        this.selectedId = shipment.id;
+        this.aiTriageResult = null;
+        this.customer = '';
+        this.reference = '';
+        this.destination = 'San Salvador';
+        this.movementType = 'customer_delivery';
+        this.showCreate = false;
+        this.createLoading = false;
+        this.reloadShipments();
+        this.showToast(`${shipment.id} · ${this.copy.shipmentCreatedToast}`);
+      },
+      error: (err) => {
+        console.error('🔴 Failed to create shipment:', err);
+        this.createLoading = false;
+        this.showToast(this.copy.apiDisconnectedHint);
+      },
+    });
   }
 
   runAiDispatch(preset?: string): void {

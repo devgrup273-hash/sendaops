@@ -24,6 +24,10 @@ SendaOps is a **B2B & retail logistics operations console** featuring real-time 
 <td><strong>📂 Repository</strong></td>
 <td><a href="https://github.com/devgrup273-hash/sendaops">github.com/devgrup273-hash/sendaops</a></td>
 </tr>
+<tr>
+<td><strong>🎥 Demo Video</strong></td>
+<td><a href="[ADD_YOUTUBE_LINK_HERE]">Watch on YouTube</a> (< 3 min)</td>
+</tr>
 </table>
 
 > **Honest Hackathon Demo:** SendaOps uses synthetic demo workspaces without simulated GPS, authentication, or real customer PII.
