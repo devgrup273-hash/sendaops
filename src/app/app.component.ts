@@ -122,6 +122,7 @@ export class AppComponent implements OnInit, OnDestroy {
   receiptCodeInput = '';
   receiptError = '';
   showCreate = false;
+  createLoading = false;
   showCorridors = false;
   corridorsLoading = false;
   corridors: CorridorInfo[] = [];
@@ -439,6 +440,9 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   createShipment(): void {
+    if (this.createLoading) return; // Prevenir doble click
+    this.createLoading = true;
+    
     // Fix: setTimeout to allow Angular ngModel binding to update
     // Build timestamp: 2026-12-13T19:12:00Z
     // This ensures form values are propagated before validation
@@ -458,6 +462,8 @@ export class AppComponent implements OnInit, OnDestroy {
           customerEmpty: !this.customer || !this.customer.trim(),
           referenceEmpty: !this.reference || !this.reference.trim(),
         });
+        
+        this.createLoading = false;
         
         // Mostrar mensaje de error al usuario
         if (!this.customer || !this.customer.trim()) {
@@ -491,11 +497,13 @@ export class AppComponent implements OnInit, OnDestroy {
           this.destination = 'San Salvador';
           this.movementType = 'customer_delivery';
           this.showCreate = false;
+          this.createLoading = false;
           this.reloadShipments();
           this.showToast(`${shipment.id} · ${this.copy.shipmentCreatedToast}`);
         },
         error: (err) => {
           console.error('🔴 Failed to create shipment:', err);
+          this.createLoading = false;
           this.showToast(this.copy.apiDisconnectedHint);
         },
       });
