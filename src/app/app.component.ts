@@ -382,8 +382,10 @@ export class AppComponent implements OnInit, OnDestroy {
 
   showToast(message: string): void {
     this.toast = message;
+    this.cdr.detectChanges(); // Force UI update
     window.setTimeout(() => {
       this.toast = '';
+      this.cdr.detectChanges(); // Force UI update when clearing
     }, 3200);
   }
 
