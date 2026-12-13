@@ -439,6 +439,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   createShipment(): void {
+    alert('🚨 createShipment function called! Version: 19:40');
     // Fix: setTimeout to allow Angular ngModel binding to update
     // Build timestamp: 2026-12-13T19:12:00Z
     // This ensures form values are propagated before validation
