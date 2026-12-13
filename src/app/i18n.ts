@@ -154,8 +154,10 @@ export interface CopyDict {
   createTypeLabel: string;
   createRecipientBranch: string;
   createRecipientCustomer: string;
+  createRecipientPlaceholder: string;
   createRefBranch: string;
   createRefCustomer: string;
+  createRefPlaceholder: string;
   createDestBranch: string;
   createDestCustomer: string;
   createDemoWarn: string;
@@ -310,8 +312,10 @@ export const COPY: Record<Lang, CopyDict> = {
     createTypeLabel: 'Dispatch type',
     createRecipientBranch: 'Receiving branch',
     createRecipientCustomer: 'Customer name',
+    createRecipientPlaceholder: 'e.g. Las Palmas Store',
     createRefBranch: 'Transfer reference',
     createRefCustomer: 'Order reference',
+    createRefPlaceholder: 'e.g. Order LP-120',
     createDestBranch: 'Destination branch',
     createDestCustomer: 'Delivery zone',
     createDemoWarn: 'Use synthetic data only. This prototype runs in an isolated demo workspace.',
@@ -464,8 +468,10 @@ export const COPY: Record<Lang, CopyDict> = {
     createTypeLabel: 'Tipo de despacho',
     createRecipientBranch: 'Sucursal que recibe',
     createRecipientCustomer: 'Nombre del cliente',
+    createRecipientPlaceholder: 'ej. Tienda Las Palmas',
     createRefBranch: 'Referencia del traslado',
     createRefCustomer: 'Referencia del pedido',
+    createRefPlaceholder: 'ej. Pedido LP-120',
     createDestBranch: 'Sucursal de destino',
     createDestCustomer: 'Zona de entrega',
     createDemoWarn: 'Usa datos ficticios. Esta demo corre en una sesión aislada.',

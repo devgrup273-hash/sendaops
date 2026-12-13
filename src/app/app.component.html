@@ -539,9 +539,9 @@
           <option value="branch_transfer">{{ copy.typeTransfer }}</option>
         </select>
         <label for="create-recipient">{{ movementType === 'branch_transfer' ? copy.createRecipientBranch : copy.createRecipientCustomer }}</label>
-        <input id="create-recipient" [(ngModel)]="customer" name="recipient" required maxlength="60" placeholder="e.g. Las Palmas Store" />
+        <input id="create-recipient" [(ngModel)]="customer" name="recipient" required maxlength="60" [placeholder]="copy.createRecipientPlaceholder" />
         <label for="create-reference">{{ movementType === 'branch_transfer' ? copy.createRefBranch : copy.createRefCustomer }}</label>
-        <input id="create-reference" [(ngModel)]="reference" name="reference" required maxlength="40" placeholder="e.g. Order LP-120" />
+        <input id="create-reference" [(ngModel)]="reference" name="reference" required maxlength="40" [placeholder]="copy.createRefPlaceholder" />
         <label for="create-destination">{{ movementType === 'branch_transfer' ? copy.createDestBranch : copy.createDestCustomer }}</label>
         <select id="create-destination" [(ngModel)]="destination" name="destination">
           @for (place of destinations; track place) { <option [value]="place">{{ place }}</option> }
