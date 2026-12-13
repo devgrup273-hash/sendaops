@@ -48,7 +48,10 @@ app = FastAPI(
 
 allowed_origins = [
     origin.strip()
-    for origin in os.getenv("SENDAOPS_ALLOWED_ORIGINS", "http://localhost:4200,http://127.0.0.1:4200").split(",")
+    for origin in os.getenv(
+        "SENDAOPS_ALLOWED_ORIGINS", 
+        "http://localhost:4200,http://127.0.0.1:4200,https://sendaops-vfyf29.amplify.app"
+    ).split(",")
     if origin.strip()
 ]
 app.add_middleware(
