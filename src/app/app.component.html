@@ -565,7 +565,7 @@
         <div class="modal-actions">
           <button type="button" class="button button-outline" (click)="showCreate = false">{{ copy.cancel }}</button>
           <!-- VERSION-FIX-SETTIMEOUT-7711420 -->
-          <button type="submit" class="button button-primary" data-testid="create-dispatch-submit">{{ copy.createSubmit }} <span>→</span></button>
+          <button type="button" class="button button-primary" data-testid="create-dispatch-submit" (click)="createShipment()">{{ copy.createSubmit }} <span>→</span></button>
         </div>
       </form>
     </div>
