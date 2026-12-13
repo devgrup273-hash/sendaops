@@ -161,6 +161,19 @@ function apiUrl(path: string): string {
     :host ::ng-deep .shipment-popup .popup-label {
       color: #6b7280;
       font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    :host ::ng-deep .shipment-popup .popup-label i {
+      width: 14px;
+      text-align: center;
+      color: #9ca3af;
+    }
+
+    :host ::ng-deep .shipment-popup h4 i {
+      color: #10b981;
     }
 
     :host ::ng-deep .shipment-popup .popup-value {
@@ -240,7 +253,7 @@ function apiUrl(path: string): string {
     :host ::ng-deep .shipment-popup .time-remaining {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       margin-top: 10px;
       padding: 8px 12px;
       background: #f0fdf4;
@@ -251,8 +264,9 @@ function apiUrl(path: string): string {
       font-weight: 600;
     }
 
-    :host ::ng-deep .shipment-popup .time-icon {
-      font-size: 14px;
+    :host ::ng-deep .shipment-popup .time-remaining i {
+      font-size: 16px;
+      color: #10b981;
     }
 
     :host ::ng-deep .custom-route-line {
@@ -443,7 +457,7 @@ export class MapComponent implements OnInit, OnDestroy {
           <div class="progress-fill" style="width: ${progress}%"></div>
         </div>
         <div class="time-remaining">
-          <span class="time-icon">⏱️</span>
+          <i class="far fa-clock"></i>
           <span><strong>${remaining}</strong> restante • ${totalMinutes} min total</span>
         </div>
       </div>
@@ -451,22 +465,22 @@ export class MapComponent implements OnInit, OnDestroy {
 
     return `
       <div class="shipment-popup">
-        <h4>🚚 ${shipment.recipient}</h4>
+        <h4><i class="fas fa-truck"></i> ${shipment.recipient}</h4>
         <span class="popup-id">ID: ${shipment.id}</span>
         <div class="popup-row">
-          <span class="popup-label">📦 Referencia:</span>
+          <span class="popup-label"><i class="fas fa-box"></i> Referencia:</span>
           <span class="popup-value">${shipment.reference}</span>
         </div>
         <div class="popup-row">
-          <span class="popup-label">📍 Origen:</span>
+          <span class="popup-label"><i class="fas fa-map-marker-alt"></i> Origen:</span>
           <span class="popup-value">${shipment.origin.name}</span>
         </div>
         <div class="popup-row">
-          <span class="popup-label">🎯 Destino:</span>
+          <span class="popup-label"><i class="fas fa-location-dot"></i> Destino:</span>
           <span class="popup-value">${shipment.destination.name}</span>
         </div>
         <div class="popup-row">
-          <span class="popup-label">🕐 Llegada estimada:</span>
+          <span class="popup-label"><i class="far fa-clock"></i> Llegada estimada:</span>
           <span class="popup-value">${this.formatTime(shipment.eta)}</span>
         </div>
         <div class="status-badge ${statusClass}">${statusLabel}</div>
