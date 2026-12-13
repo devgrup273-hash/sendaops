@@ -12,12 +12,14 @@
 # Error details
 
 ```
-Error: locator.click: Error: strict mode violation: locator('button[type="submit"]') resolved to 2 elements:
-    1) <button type="submit" class="button button-primary"> Run AI Dispatch </button> aka getByRole('button', { name: 'Run AI Dispatch' })
-    2) <button type="submit" class="button button-primary">…</button> aka getByRole('button', { name: 'Create dispatch →' })
+Test timeout of 30000ms exceeded.
+```
 
+```
+Error: page.waitForSelector: Test timeout of 30000ms exceeded.
 Call log:
-  - waiting for locator('button[type="submit"]')
+  - waiting for locator('.create-modal') to be hidden
+    64 × locator resolved to visible <div role="dialog" tabindex="-1" aria-modal="true" class="create-modal" aria-labelledby="create-title">…</div>
 
 ```
 
@@ -54,7 +56,7 @@ Call log:
           - generic [ref=e32]: SO
           - generic [ref=e33]:
             - strong [ref=e34]: Dispatch Ops
-            - generic [ref=e35]: ws-34740157-ce1
+            - generic [ref=e35]: ws-333a6b87-dff
           - generic [ref=e36]: ···
     - main [ref=e37]:
       - generic [ref=e38]:
@@ -221,7 +223,7 @@ Call log:
         - /placeholder: e.g. Las Palmas Store
         - text: Test Details View
       - generic [ref=e223]: Order reference
-      - textbox "Order reference" [active] [required] [ref=e224]:
+      - textbox "Order reference" [required] [ref=e224]:
         - /placeholder: e.g. Order LP-120
         - text: DETAIL-001
       - generic [ref=e225]: Delivery zone
@@ -237,15 +239,17 @@ Call log:
         - paragraph [ref=e229]: Use synthetic data only. This prototype runs in an isolated demo workspace.
       - generic [ref=e230]:
         - button "Cancel" [ref=e231] [cursor=pointer]
-        - button "Create dispatch →" [ref=e232] [cursor=pointer]:
+        - button "Create dispatch →" [active] [ref=e232] [cursor=pointer]:
           - text: Create dispatch
           - generic [ref=e233]: →
+  - status [ref=e234]:
+    - generic [ref=e235]: ✓
+    - text: Start the FastAPI backend to run live dispatch & Bedrock AI flows.
 ```
 
 # Test source
 
 ```ts
-  30  |     
   31  |     // Check for Leaflet map
   32  |     const mapExists = await page.locator('.leaflet-container').isVisible();
   33  |     expect(mapExists).toBeTruthy();
@@ -306,8 +310,8 @@ Call log:
   88  |     // Take screenshot before submit
   89  |     await page.screenshot({ path: 'e2e/screenshots/06a-form-filled.png', fullPage: true });
   90  |     
-  91  |     // Submit form
-  92  |     await page.locator('button[type="submit"]').click();
+  91  |     // Submit form (use more specific selector to avoid ambiguity)
+  92  |     await page.locator('.create-modal button[type="submit"]').click();
   93  |     
   94  |     // Wait for modal to close and shipment to appear
   95  |     await page.waitForSelector('.create-modal', { state: 'hidden', timeout: 5000 });
@@ -321,7 +325,7 @@ Call log:
   103 | 
   104 |   test('07 - Smart Dispatch with AI', async ({ page }) => {
   105 |     // Scroll to AI Dispatch section
-  106 |     await page.locator('text=Smart Dispatch from plain text').scrollIntoViewIfNeeded();
+  106 |     await page.locator('h2:has-text("Smart Dispatch from plain text")').scrollIntoViewIfNeeded();
   107 |     
   108 |     // Fill AI prompt
   109 |     const prompt = 'Urgent transfer to San Miguel for East Branch ref TR-9999';
@@ -345,9 +349,9 @@ Call log:
   127 |     await page.locator('text=New dispatch').click();
   128 |     await page.fill('input#create-recipient', 'Test Details View');
   129 |     await page.fill('input#create-reference', 'DETAIL-001');
-> 130 |     await page.locator('button[type="submit"]').click();
-      |                                                 ^ Error: locator.click: Error: strict mode violation: locator('button[type="submit"]') resolved to 2 elements:
-  131 |     await page.waitForSelector('.create-modal', { state: 'hidden' });
+  130 |     await page.locator('.create-modal button[type="submit"]').click();
+> 131 |     await page.waitForSelector('.create-modal', { state: 'hidden' });
+      |                ^ Error: page.waitForSelector: Test timeout of 30000ms exceeded.
   132 |     
   133 |     // Click on the shipment in the table
   134 |     await page.locator('text=Test Details View').click();
@@ -365,7 +369,7 @@ Call log:
   146 |     await page.locator('text=New dispatch').click();
   147 |     await page.fill('input#create-recipient', 'Demo Shipment');
   148 |     await page.fill('input#create-reference', 'DEMO-001');
-  149 |     await page.locator('button[type="submit"]').click();
+  149 |     await page.locator('.create-modal button[type="submit"]').click();
   150 |     await page.waitForSelector('.create-modal', { state: 'hidden' });
   151 |     
   152 |     // Wait a moment for everything to settle

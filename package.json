@@ -1,7 +1,23 @@
 {
   "name": "sendaops",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
+  "description": "B2B & retail logistics operations console with AI-powered routing - AWS Bedrock Hackathon 2024",
+  "author": "devgrup273@gmail.com",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/devgrup273-hash/sendaops.git"
+  },
+  "keywords": [
+    "aws-bedrock",
+    "logistics",
+    "ai",
+    "tracking",
+    "angular",
+    "fastapi",
+    "hackathon"
+  ],
   "packageManager": "pnpm@10.33.0",
   "scripts": {
     "start": "ng serve --proxy-config proxy.conf.json",

@@ -12,12 +12,9 @@
 # Error details
 
 ```
-Error: locator.scrollIntoViewIfNeeded: Error: strict mode violation: locator('text=Smart Dispatch from plain text') resolved to 2 elements:
-    1) <h2 id="ai-dispatch-heading">Smart Dispatch from plain text</h2> aka getByRole('heading', { name: 'Smart Dispatch from plain text' })
-    2) <label for="ai-dispatch-input" class="visually-hidden">Smart Dispatch from plain text</label> aka getByRole('region', { name: 'Smart Dispatch from plain text' }).locator('label')
-
+Error: page.waitForSelector: Unexpected token "=" while parsing css selector ".ai-result-banner, text=Routing". Did you mean to CSS.escape it?
 Call log:
-  - waiting for locator('text=Smart Dispatch from plain text')
+  - waiting for .ai-result-banner, text=Routing to be visible
 
 ```
 
@@ -53,7 +50,7 @@ Call log:
         - generic [ref=e32]: SO
         - generic [ref=e33]:
           - strong [ref=e34]: Dispatch Ops
-          - generic [ref=e35]: ws-c0c0fb6b-552
+          - generic [ref=e35]: ws-c2c4b2cb-5f2
         - generic [ref=e36]: ···
   - main [ref=e37]:
     - generic [ref=e38]:
@@ -161,7 +158,8 @@ Call log:
           - generic [ref=e163]: Smart Dispatch from plain text
           - textbox "Smart Dispatch from plain text" [ref=e164]:
             - /placeholder: e.g. Urgent transfer to San Miguel for East Branch ref TR-4100
-          - button "Run AI Dispatch" [ref=e165] [cursor=pointer]
+            - text: Urgent transfer to San Miguel for East Branch ref TR-9999
+          - button "Routing…" [disabled] [ref=e165] [cursor=pointer]
       - generic [ref=e167]:
         - generic [ref=e168]:
           - generic [ref=e169]:
@@ -208,19 +206,6 @@ Call log:
 # Test source
 
 ```ts
-  6   |     // Navigate to the app
-  7   |     await page.goto('/');
-  8   |     // Wait for app to load
-  9   |     await page.waitForSelector('.brand', { timeout: 10000 });
-  10  |   });
-  11  | 
-  12  |   test('01 - Dashboard loads with metrics', async ({ page }) => {
-  13  |     // Verify main elements are present
-  14  |     await expect(page.locator('.brand')).toContainText('SendaOps');
-  15  |     await expect(page.locator('h1')).toContainText('Dispatches in motion');
-  16  |     
-  17  |     // Check metric cards
-  18  |     await expect(page.locator('.metric-card').first()).toBeVisible();
   19  |     
   20  |     // Take screenshot
   21  |     await page.screenshot({ path: 'e2e/screenshots/01-dashboard.png', fullPage: true });
@@ -293,8 +278,8 @@ Call log:
   88  |     // Take screenshot before submit
   89  |     await page.screenshot({ path: 'e2e/screenshots/06a-form-filled.png', fullPage: true });
   90  |     
-  91  |     // Submit form
-  92  |     await page.locator('button[type="submit"]').click();
+  91  |     // Submit form (use more specific selector to avoid ambiguity)
+  92  |     await page.locator('.create-modal button[type="submit"]').click();
   93  |     
   94  |     // Wait for modal to close and shipment to appear
   95  |     await page.waitForSelector('.create-modal', { state: 'hidden', timeout: 5000 });
@@ -308,8 +293,7 @@ Call log:
   103 | 
   104 |   test('07 - Smart Dispatch with AI', async ({ page }) => {
   105 |     // Scroll to AI Dispatch section
-> 106 |     await page.locator('text=Smart Dispatch from plain text').scrollIntoViewIfNeeded();
-      |                                                               ^ Error: locator.scrollIntoViewIfNeeded: Error: strict mode violation: locator('text=Smart Dispatch from plain text') resolved to 2 elements:
+  106 |     await page.locator('h2:has-text("Smart Dispatch from plain text")').scrollIntoViewIfNeeded();
   107 |     
   108 |     // Fill AI prompt
   109 |     const prompt = 'Urgent transfer to San Miguel for East Branch ref TR-9999';
@@ -322,7 +306,8 @@ Call log:
   116 |     await page.locator('button:has-text("Run AI Dispatch")').click();
   117 |     
   118 |     // Wait for AI to process (max 10 seconds)
-  119 |     await page.waitForSelector('.ai-result-banner, text=Routing', { timeout: 15000 });
+> 119 |     await page.waitForSelector('.ai-result-banner, text=Routing', { timeout: 15000 });
+      |                ^ Error: page.waitForSelector: Unexpected token "=" while parsing css selector ".ai-result-banner, text=Routing". Did you mean to CSS.escape it?
   120 |     
   121 |     // Take screenshot of result
   122 |     await page.screenshot({ path: 'e2e/screenshots/07b-ai-result.png', fullPage: true });
@@ -333,7 +318,7 @@ Call log:
   127 |     await page.locator('text=New dispatch').click();
   128 |     await page.fill('input#create-recipient', 'Test Details View');
   129 |     await page.fill('input#create-reference', 'DETAIL-001');
-  130 |     await page.locator('button[type="submit"]').click();
+  130 |     await page.locator('.create-modal button[type="submit"]').click();
   131 |     await page.waitForSelector('.create-modal', { state: 'hidden' });
   132 |     
   133 |     // Click on the shipment in the table
@@ -352,7 +337,7 @@ Call log:
   146 |     await page.locator('text=New dispatch').click();
   147 |     await page.fill('input#create-recipient', 'Demo Shipment');
   148 |     await page.fill('input#create-reference', 'DEMO-001');
-  149 |     await page.locator('button[type="submit"]').click();
+  149 |     await page.locator('.create-modal button[type="submit"]').click();
   150 |     await page.waitForSelector('.create-modal', { state: 'hidden' });
   151 |     
   152 |     // Wait a moment for everything to settle
