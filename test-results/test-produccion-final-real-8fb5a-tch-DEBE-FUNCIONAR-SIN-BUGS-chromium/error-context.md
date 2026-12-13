@@ -48,7 +48,7 @@ Error: POST request was not sent - validation blocked submit
           - generic [ref=e32]: SO
           - generic [ref=e33]:
             - strong [ref=e34]: Dispatch Ops
-            - generic [ref=e35]: ws-aa10c964-693
+            - generic [ref=e35]: ws-517faf6f-b39
           - generic [ref=e36]: ···
     - main [ref=e37]:
       - generic [ref=e38]:
@@ -405,7 +405,7 @@ Error: POST request was not sent - validation blocked submit
       - generic [ref=e444]: Order reference
       - textbox "Order reference" [ref=e445]:
         - /placeholder: e.g. Order LP-120
-        - text: PLAYWRIGHT-1797184180060
+        - text: PLAYWRIGHT-1797184320850
       - generic [ref=e446]: Delivery zone
       - combobox "Delivery zone" [ref=e447]:
         - option "San Salvador" [selected]
