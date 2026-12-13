@@ -439,7 +439,27 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   createShipment(): void {
-    if (!this.customer.trim() || !this.reference.trim()) return;
+    // Validación mejorada con feedback
+    if (!this.customer.trim() || !this.reference.trim()) {
+      console.warn('⚠️ Create shipment validation failed:', {
+        customer: this.customer,
+        reference: this.reference,
+        customerEmpty: !this.customer.trim(),
+        referenceEmpty: !this.reference.trim(),
+      });
+      
+      // Mostrar mensaje de error al usuario
+      if (!this.customer.trim()) {
+        this.showToast(this.copy.createRecipientCustomer + ' is required');
+        return;
+      }
+      if (!this.reference.trim()) {
+        this.showToast(this.copy.createRefCustomer + ' is required');
+        return;
+      }
+      return;
+    }
+
     const payload = {
       movementType: this.movementType,
       recipient: this.customer.trim(),
@@ -447,8 +467,12 @@ export class AppComponent implements OnInit, OnDestroy {
       origin: 'Santa Tecla',
       destination: this.destination,
     };
+
+    console.log('📤 Creating shipment:', payload);
+
     this.http.post<Shipment>(apiUrl('/api/shipments'), payload, { headers: this.headers }).subscribe({
       next: (shipment) => {
+        console.log('✅ Shipment created successfully:', shipment);
         this.selectedId = shipment.id;
         this.aiTriageResult = null;
         this.customer = '';
@@ -459,7 +483,10 @@ export class AppComponent implements OnInit, OnDestroy {
         this.reloadShipments();
         this.showToast(`${shipment.id} · ${this.copy.shipmentCreatedToast}`);
       },
-      error: () => this.showToast(this.copy.apiDisconnectedHint),
+      error: (err) => {
+        console.error('🔴 Failed to create shipment:', err);
+        this.showToast(this.copy.apiDisconnectedHint);
+      },
     });
   }
 

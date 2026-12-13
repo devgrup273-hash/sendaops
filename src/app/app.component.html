@@ -539,17 +539,33 @@
           <option value="branch_transfer">{{ copy.typeTransfer }}</option>
         </select>
         <label for="create-recipient">{{ movementType === 'branch_transfer' ? copy.createRecipientBranch : copy.createRecipientCustomer }}</label>
-        <input id="create-recipient" [(ngModel)]="customer" name="recipient" required maxlength="60" [placeholder]="copy.createRecipientPlaceholder" />
+        <input 
+          id="create-recipient" 
+          name="recipient" 
+          data-testid="create-customer-input"
+          [(ngModel)]="customer" 
+          required 
+          maxlength="60" 
+          [placeholder]="copy.createRecipientPlaceholder"
+          autocomplete="off" />
         <label for="create-reference">{{ movementType === 'branch_transfer' ? copy.createRefBranch : copy.createRefCustomer }}</label>
-        <input id="create-reference" [(ngModel)]="reference" name="reference" required maxlength="40" [placeholder]="copy.createRefPlaceholder" />
+        <input 
+          id="create-reference" 
+          name="reference" 
+          data-testid="create-reference-input"
+          [(ngModel)]="reference" 
+          required 
+          maxlength="40" 
+          [placeholder]="copy.createRefPlaceholder"
+          autocomplete="off" />
         <label for="create-destination">{{ movementType === 'branch_transfer' ? copy.createDestBranch : copy.createDestCustomer }}</label>
-        <select id="create-destination" [(ngModel)]="destination" name="destination">
+        <select id="create-destination" name="destination" data-testid="create-destination-select" [(ngModel)]="destination">
           @for (place of destinations; track place) { <option [value]="place">{{ place }}</option> }
         </select>
         <div class="modal-info"><span>i</span><p>{{ copy.createDemoWarn }}</p></div>
         <div class="modal-actions">
           <button type="button" class="button button-outline" (click)="showCreate = false">{{ copy.cancel }}</button>
-          <button type="submit" class="button button-primary">{{ copy.createSubmit }} <span>→</span></button>
+          <button type="submit" class="button button-primary" data-testid="create-dispatch-submit">{{ copy.createSubmit }} <span>→</span></button>
         </div>
       </form>
     </div>
