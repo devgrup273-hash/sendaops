@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hmac
 import io
-import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Literal
