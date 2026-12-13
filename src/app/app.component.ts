@@ -439,7 +439,8 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   createShipment(): void {
-    // Dar tiempo a Angular para actualizar ngModel antes de validar
+    // Fix: Dar tiempo a Angular para actualizar ngModel antes de validar
+    // Version: 2026-12-13-fix
     setTimeout(() => {
       console.log('📤 Creating shipment with values:', {
         customer: this.customer,

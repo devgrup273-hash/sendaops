@@ -48,7 +48,7 @@ Error: POST request was not sent - validation blocked submit
           - generic [ref=e32]: SO
           - generic [ref=e33]:
             - strong [ref=e34]: Dispatch Ops
-            - generic [ref=e35]: ws-517faf6f-b39
+            - generic [ref=e35]: ws-361e020f-f3b
           - generic [ref=e36]: ···
     - main [ref=e37]:
       - generic [ref=e38]:
@@ -405,7 +405,7 @@ Error: POST request was not sent - validation blocked submit
       - generic [ref=e444]: Order reference
       - textbox "Order reference" [ref=e445]:
         - /placeholder: e.g. Order LP-120
-        - text: PLAYWRIGHT-1797184320850
+        - text: PLAYWRIGHT-1797187391285
       - generic [ref=e446]: Delivery zone
       - combobox "Delivery zone" [ref=e447]:
         - option "San Salvador" [selected]
@@ -427,136 +427,136 @@ Error: POST request was not sent - validation blocked submit
 # Test source
 
 ```ts
-  51  |   
-  52  |   await page.screenshot({ 
-  53  |     path: 'e2e/final-real/01-homepage.png',
-  54  |     fullPage: true 
-  55  |   });
-  56  |   console.log('✅ Homepage cargada');
-  57  | 
-  58  |   // 2. Abrir modal
-  59  |   console.log('\n📋 Abriendo modal...');
-  60  |   const newBtn = page.locator('button').filter({ hasText: /new dispatch/i }).first();
-  61  |   await newBtn.click();
-  62  |   await page.waitForTimeout(1500);
-  63  |   
-  64  |   await page.screenshot({ 
-  65  |     path: 'e2e/final-real/02-modal-abierto.png',
-  66  |     fullPage: true 
-  67  |   });
-  68  |   console.log('✅ Modal abierto');
-  69  | 
-  70  |   // 3. Verificar que atributo 'required' NO existe
-  71  |   console.log('\n🔍 Verificando atributo required...');
-  72  |   const customerInput = page.locator('#create-recipient');
-  73  |   const hasRequired = await customerInput.evaluate(el => el.hasAttribute('required'));
-  74  |   console.log('Atributo required en customer input:', hasRequired);
-  75  |   
-  76  |   if (hasRequired) {
-  77  |     console.log('🔴 ERROR: Atributo required TODAVÍA EXISTE');
-  78  |     throw new Error('HTML5 validation not removed');
-  79  |   } else {
-  80  |     console.log('✅ Atributo required removido correctamente');
-  81  |   }
-  82  | 
-  83  |   // 4. Cambiar a Customer delivery
-  84  |   console.log('\n📝 Configurando formulario...');
-  85  |   await page.locator('#create-type').selectOption('customer_delivery');
-  86  |   await page.waitForTimeout(500);
-  87  |   console.log('✅ Tipo: Customer delivery');
-  88  | 
-  89  |   // 5. Llenar campos CON PAUSA entre cada uno
-  90  |   console.log('\n✍️ Llenando campos...');
-  91  |   
-  92  |   await customerInput.fill('Playwright Test Customer');
-  93  |   await page.waitForTimeout(800); // Esperar que Angular actualice
-  94  |   console.log('✅ Customer lleno');
-  95  | 
-  96  |   await page.locator('#create-reference').fill('PLAYWRIGHT-' + Date.now());
-  97  |   await page.waitForTimeout(800);
-  98  |   console.log('✅ Reference lleno');
+  62  |   
+  63  |   await page.screenshot({ 
+  64  |     path: 'e2e/final-real/01-homepage.png',
+  65  |     fullPage: true 
+  66  |   });
+  67  |   console.log('✅ Homepage cargada');
+  68  | 
+  69  |   // 2. Abrir modal
+  70  |   console.log('\n📋 Abriendo modal...');
+  71  |   const newBtn = page.locator('button').filter({ hasText: /new dispatch/i }).first();
+  72  |   await newBtn.click();
+  73  |   await page.waitForTimeout(1500);
+  74  |   
+  75  |   await page.screenshot({ 
+  76  |     path: 'e2e/final-real/02-modal-abierto.png',
+  77  |     fullPage: true 
+  78  |   });
+  79  |   console.log('✅ Modal abierto');
+  80  | 
+  81  |   // 3. Verificar que atributo 'required' NO existe
+  82  |   console.log('\n🔍 Verificando atributo required...');
+  83  |   const customerInput = page.locator('#create-recipient');
+  84  |   const hasRequired = await customerInput.evaluate(el => el.hasAttribute('required'));
+  85  |   console.log('Atributo required en customer input:', hasRequired);
+  86  |   
+  87  |   if (hasRequired) {
+  88  |     console.log('🔴 ERROR: Atributo required TODAVÍA EXISTE');
+  89  |     throw new Error('HTML5 validation not removed');
+  90  |   } else {
+  91  |     console.log('✅ Atributo required removido correctamente');
+  92  |   }
+  93  | 
+  94  |   // 4. Cambiar a Customer delivery
+  95  |   console.log('\n📝 Configurando formulario...');
+  96  |   await page.locator('#create-type').selectOption('customer_delivery');
+  97  |   await page.waitForTimeout(500);
+  98  |   console.log('✅ Tipo: Customer delivery');
   99  | 
-  100 |   await page.locator('#create-destination').selectOption('San Salvador');
-  101 |   await page.waitForTimeout(800);
-  102 |   console.log('✅ Destination seleccionado');
-  103 | 
-  104 |   await page.screenshot({ 
-  105 |     path: 'e2e/final-real/03-form-lleno.png',
-  106 |     fullPage: true 
-  107 |   });
-  108 | 
-  109 |   // 6. Verificar que los valores están en el DOM
-  110 |   const customerValue = await customerInput.inputValue();
-  111 |   const refValue = await page.locator('#create-reference').inputValue();
-  112 |   const destValue = await page.locator('#create-destination').inputValue();
-  113 |   
-  114 |   console.log('\n📊 Valores en inputs:');
-  115 |   console.log('  Customer:', customerValue);
-  116 |   console.log('  Reference:', refValue);
-  117 |   console.log('  Destination:', destValue);
-  118 | 
-  119 |   if (!customerValue || !refValue || !destValue) {
-  120 |     console.log('🔴 ERROR: Campos vacíos después de llenar');
-  121 |     throw new Error('Form fields are empty');
-  122 |   }
-  123 | 
-  124 |   // 7. Submit
-  125 |   console.log('\n📤 Haciendo submit...');
-  126 |   const submitBtn = page.locator('button[type="submit"]').last();
-  127 |   await submitBtn.click();
-  128 |   console.log('✅ Submit clicked');
+  100 |   // 5. Llenar campos CON PAUSA entre cada uno
+  101 |   console.log('\n✍️ Llenando campos...');
+  102 |   
+  103 |   await customerInput.fill('Playwright Test Customer');
+  104 |   await page.waitForTimeout(800); // Esperar que Angular actualice
+  105 |   console.log('✅ Customer lleno');
+  106 | 
+  107 |   await page.locator('#create-reference').fill('PLAYWRIGHT-' + Date.now());
+  108 |   await page.waitForTimeout(800);
+  109 |   console.log('✅ Reference lleno');
+  110 | 
+  111 |   await page.locator('#create-destination').selectOption('San Salvador');
+  112 |   await page.waitForTimeout(800);
+  113 |   console.log('✅ Destination seleccionado');
+  114 | 
+  115 |   await page.screenshot({ 
+  116 |     path: 'e2e/final-real/03-form-lleno.png',
+  117 |     fullPage: true 
+  118 |   });
+  119 | 
+  120 |   // 6. Verificar que los valores están en el DOM
+  121 |   const customerValue = await customerInput.inputValue();
+  122 |   const refValue = await page.locator('#create-reference').inputValue();
+  123 |   const destValue = await page.locator('#create-destination').inputValue();
+  124 |   
+  125 |   console.log('\n📊 Valores en inputs:');
+  126 |   console.log('  Customer:', customerValue);
+  127 |   console.log('  Reference:', refValue);
+  128 |   console.log('  Destination:', destValue);
   129 | 
-  130 |   // 8. Esperar respuesta
-  131 |   await page.waitForTimeout(5000);
-  132 | 
-  133 |   await page.screenshot({ 
-  134 |     path: 'e2e/final-real/04-despues-submit.png',
-  135 |     fullPage: true 
-  136 |   });
-  137 | 
-  138 |   // 9. Verificar resultado
-  139 |   const modalGone = !(await page.locator('.create-modal').isVisible().catch(() => false));
-  140 |   
-  141 |   console.log('\n📊 RESULTADOS:');
-  142 |   console.log('  POST request enviado:', postRequestMade);
-  143 |   console.log('  Response status:', responseStatus);
-  144 |   console.log('  Shipment ID:', createdShipmentId || 'NO CREATED');
-  145 |   console.log('  Modal cerrado:', modalGone);
-  146 | 
-  147 |   // 10. Assertions
-  148 |   if (!postRequestMade) {
-  149 |     console.log('\n🔴 FALLO: NO SE ENVIÓ POST REQUEST');
-  150 |     console.log('Esto significa que la validación bloqueó el submit');
-> 151 |     throw new Error('POST request was not sent - validation blocked submit');
+  130 |   if (!customerValue || !refValue || !destValue) {
+  131 |     console.log('🔴 ERROR: Campos vacíos después de llenar');
+  132 |     throw new Error('Form fields are empty');
+  133 |   }
+  134 | 
+  135 |   // 7. Submit
+  136 |   console.log('\n📤 Haciendo submit...');
+  137 |   const submitBtn = page.locator('button[type="submit"]').last();
+  138 |   await submitBtn.click();
+  139 |   console.log('✅ Submit clicked');
+  140 | 
+  141 |   // 8. Esperar respuesta
+  142 |   await page.waitForTimeout(5000);
+  143 | 
+  144 |   await page.screenshot({ 
+  145 |     path: 'e2e/final-real/04-despues-submit.png',
+  146 |     fullPage: true 
+  147 |   });
+  148 | 
+  149 |   // 9. Verificar resultado
+  150 |   const modalGone = !(await page.locator('.create-modal').isVisible().catch(() => false));
+  151 |   
+  152 |   console.log('\n📊 RESULTADOS:');
+  153 |   console.log('  POST request enviado:', postRequestMade);
+  154 |   console.log('  Response status:', responseStatus);
+  155 |   console.log('  Shipment ID:', createdShipmentId || 'NO CREATED');
+  156 |   console.log('  Modal cerrado:', modalGone);
+  157 | 
+  158 |   // 10. Assertions
+  159 |   if (!postRequestMade) {
+  160 |     console.log('\n🔴 FALLO: NO SE ENVIÓ POST REQUEST');
+  161 |     console.log('Esto significa que la validación bloqueó el submit');
+> 162 |     throw new Error('POST request was not sent - validation blocked submit');
       |           ^ Error: POST request was not sent - validation blocked submit
-  152 |   }
-  153 | 
-  154 |   if (responseStatus !== 201) {
-  155 |     console.log('\n🔴 FALLO: Backend respondió con error');
-  156 |     throw new Error(`Backend returned status ${responseStatus} instead of 201`);
-  157 |   }
-  158 | 
-  159 |   if (!createdShipmentId) {
-  160 |     console.log('\n🔴 FALLO: No se recibió shipment ID');
-  161 |     throw new Error('No shipment ID received');
-  162 |   }
-  163 | 
-  164 |   if (!modalGone) {
-  165 |     console.log('\n🔴 FALLO: Modal NO se cerró');
-  166 |     throw new Error('Modal did not close after successful creation');
-  167 |   }
-  168 | 
-  169 |   console.log('\n✅✅✅ ÉXITO TOTAL - CREATE DISPATCH FUNCIONA 100%\n');
-  170 |   
-  171 |   expect(postRequestMade).toBe(true);
-  172 |   expect(responseStatus).toBe(201);
-  173 |   expect(createdShipmentId).toBeTruthy();
-  174 |   expect(modalGone).toBe(true);
-  175 | 
-  176 |   await page.screenshot({ 
-  177 |     path: 'e2e/final-real/05-SUCCESS.png',
-  178 |     fullPage: true 
-  179 |   });
-  180 | });
-  181 | 
+  163 |   }
+  164 | 
+  165 |   if (responseStatus !== 201) {
+  166 |     console.log('\n🔴 FALLO: Backend respondió con error');
+  167 |     throw new Error(`Backend returned status ${responseStatus} instead of 201`);
+  168 |   }
+  169 | 
+  170 |   if (!createdShipmentId) {
+  171 |     console.log('\n🔴 FALLO: No se recibió shipment ID');
+  172 |     throw new Error('No shipment ID received');
+  173 |   }
+  174 | 
+  175 |   if (!modalGone) {
+  176 |     console.log('\n🔴 FALLO: Modal NO se cerró');
+  177 |     throw new Error('Modal did not close after successful creation');
+  178 |   }
+  179 | 
+  180 |   console.log('\n✅✅✅ ÉXITO TOTAL - CREATE DISPATCH FUNCIONA 100%\n');
+  181 |   
+  182 |   expect(postRequestMade).toBe(true);
+  183 |   expect(responseStatus).toBe(201);
+  184 |   expect(createdShipmentId).toBeTruthy();
+  185 |   expect(modalGone).toBe(true);
+  186 | 
+  187 |   await page.screenshot({ 
+  188 |     path: 'e2e/final-real/05-SUCCESS.png',
+  189 |     fullPage: true 
+  190 |   });
+  191 | });
+  192 | 
 ```

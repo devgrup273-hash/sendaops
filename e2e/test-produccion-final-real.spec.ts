@@ -44,7 +44,18 @@ test('PRODUCCIÓN - Create dispatch DEBE FUNCIONAR SIN BUGS', async ({ page }) =
 
   // 1. Ir a la app
   console.log('\n🌐 Cargando app...');
-  await page.goto('https://sendaops-vfyf29.amplify.app/', {
+  
+  // Set cache-busting headers
+  await page.route('**/*', route => {
+    const headers = {
+      ...route.request().headers(),
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Pragma': 'no-cache',
+    };
+    route.continue({ headers });
+  });
+  
+  await page.goto('https://sendaops-vfyf29.amplify.app/?_=' + Date.now(), {
     waitUntil: 'networkidle',
   });
   await page.waitForTimeout(3000);
