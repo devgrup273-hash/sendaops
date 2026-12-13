@@ -129,39 +129,64 @@ function apiUrl(path: string): string {
     }
 
     :host ::ng-deep .shipment-popup {
-      min-width: 220px;
+      min-width: 260px;
     }
 
     :host ::ng-deep .shipment-popup h4 {
-      margin: 0 0 8px 0;
+      margin: 0 0 4px 0;
       font-size: 15px;
       font-weight: 600;
       color: #1f3425;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    :host ::ng-deep .shipment-popup .popup-id {
+      font-size: 11px;
+      color: #6b7280;
+      font-weight: 500;
+      display: block;
+      margin-bottom: 10px;
     }
 
     :host ::ng-deep .shipment-popup .popup-row {
       display: flex;
       justify-content: space-between;
-      margin: 4px 0;
+      margin: 6px 0;
       font-size: 13px;
+      align-items: center;
     }
 
     :host ::ng-deep .shipment-popup .popup-label {
       color: #6b7280;
+      font-size: 12px;
     }
 
     :host ::ng-deep .shipment-popup .popup-value {
-      font-weight: 500;
+      font-weight: 600;
       color: #111827;
+      font-size: 13px;
     }
 
     :host ::ng-deep .shipment-popup .status-badge {
-      display: inline-block;
-      padding: 2px 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
       border-radius: 12px;
-      font-size: 12px;
-      font-weight: 500;
-      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    :host ::ng-deep .shipment-popup .status-badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      display: inline-block;
     }
 
     :host ::ng-deep .shipment-popup .status-in-transit {
@@ -177,6 +202,67 @@ function apiUrl(path: string): string {
     :host ::ng-deep .shipment-popup .status-incident {
       background: #fee2e2;
       color: #991b1b;
+    }
+
+    :host ::ng-deep .shipment-popup .status-preparing {
+      background: #f3e8ff;
+      color: #6b21a8;
+    }
+
+    :host ::ng-deep .shipment-popup .progress-section {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    :host ::ng-deep .shipment-popup .progress-label {
+      font-size: 11px;
+      color: #6b7280;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    :host ::ng-deep .shipment-popup .progress-bar {
+      height: 6px;
+      background: #e5e7eb;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    :host ::ng-deep .shipment-popup .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #059669);
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+
+    :host ::ng-deep .shipment-popup .time-remaining {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #15803d;
+      font-weight: 600;
+    }
+
+    :host ::ng-deep .shipment-popup .time-icon {
+      font-size: 14px;
+    }
+
+    :host ::ng-deep .custom-route-line {
+      animation: dashAnimation 20s linear infinite;
+    }
+
+    @keyframes dashAnimation {
+      to {
+        stroke-dashoffset: -100;
+      }
     }
   `]
 })
@@ -279,17 +365,24 @@ export class MapComponent implements OnInit, OnDestroy {
         .addTo(this.map!);
       this.markers.push(destMarker);
 
-      // Route line
+      // Route line with animated progress
+      const routeColor = shipment.status === 'Incident' 
+        ? '#ef4444' 
+        : shipment.status === 'Out for Delivery'
+        ? '#f59e0b'
+        : '#3b82f6';
+      
       const routeLine = L.polyline(
         [
           [shipment.origin.lat, shipment.origin.lng],
           [shipment.destination.lat, shipment.destination.lng],
         ],
         {
-          color: shipment.status === 'Incident' ? '#ef4444' : '#3b82f6',
-          weight: 2,
-          opacity: 0.6,
-          dashArray: shipment.status === 'Out for Delivery' ? '10, 5' : undefined,
+          color: routeColor,
+          weight: 3,
+          opacity: 0.7,
+          dashArray: '10, 10',
+          className: 'custom-route-line',
         }
       ).addTo(this.map!);
 
@@ -325,36 +418,102 @@ export class MapComponent implements OnInit, OnDestroy {
       ? 'status-in-transit'
       : shipment.status === 'Out for Delivery'
         ? 'status-out-delivery'
+        : shipment.status === 'Preparing'
+        ? 'status-preparing'
         : 'status-incident';
 
     const statusLabel = shipment.status === 'In Transit'
       ? 'En tránsito'
       : shipment.status === 'Out for Delivery'
         ? 'En reparto'
+        : shipment.status === 'Preparing'
+        ? 'Preparando'
         : 'Incidencia';
+
+    // Calculate time remaining and progress
+    const { remaining, progress, totalMinutes } = this.calculateProgress(shipment.eta, shipment.status);
+
+    const progressSection = (shipment.status === 'In Transit' || shipment.status === 'Out for Delivery') ? `
+      <div class="progress-section">
+        <div class="progress-label">
+          <span>Progreso del viaje</span>
+          <span><strong>${progress}%</strong></span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: ${progress}%"></div>
+        </div>
+        <div class="time-remaining">
+          <span class="time-icon">⏱️</span>
+          <span><strong>${remaining}</strong> restante • ${totalMinutes} min total</span>
+        </div>
+      </div>
+    ` : '';
 
     return `
       <div class="shipment-popup">
-        <h4>${shipment.id}</h4>
+        <h4>🚚 ${shipment.recipient}</h4>
+        <span class="popup-id">ID: ${shipment.id}</span>
         <div class="popup-row">
-          <span class="popup-label">Cliente:</span>
-          <span class="popup-value">${shipment.recipient}</span>
-        </div>
-        <div class="popup-row">
-          <span class="popup-label">Referencia:</span>
+          <span class="popup-label">📦 Referencia:</span>
           <span class="popup-value">${shipment.reference}</span>
         </div>
         <div class="popup-row">
-          <span class="popup-label">Destino:</span>
+          <span class="popup-label">📍 Origen:</span>
+          <span class="popup-value">${shipment.origin.name}</span>
+        </div>
+        <div class="popup-row">
+          <span class="popup-label">🎯 Destino:</span>
           <span class="popup-value">${shipment.destination.name}</span>
         </div>
         <div class="popup-row">
-          <span class="popup-label">ETA:</span>
-          <span class="popup-value">${shipment.eta}</span>
+          <span class="popup-label">🕐 Llegada estimada:</span>
+          <span class="popup-value">${this.formatTime(shipment.eta)}</span>
         </div>
-        <span class="status-badge ${statusClass}">${statusLabel}</span>
+        <div class="status-badge ${statusClass}">${statusLabel}</div>
+        ${progressSection}
       </div>
     `;
+  }
+
+  private calculateProgress(eta: string, status: string): { remaining: string; progress: number; totalMinutes: number } {
+    const now = new Date();
+    const etaDate = new Date(eta);
+    const diffMs = etaDate.getTime() - now.getTime();
+    const diffMinutes = Math.max(0, Math.floor(diffMs / 60000));
+
+    // Estimate total trip duration based on status
+    let estimatedTotalMinutes = 90;
+    if (status === 'In Transit') {
+      estimatedTotalMinutes = diffMinutes + 60; // Assume 1 hour already traveled
+    } else if (status === 'Out for Delivery') {
+      estimatedTotalMinutes = diffMinutes + 30; // Assume 30 min already traveled
+    }
+
+    const elapsedMinutes = estimatedTotalMinutes - diffMinutes;
+    const progress = Math.min(100, Math.max(0, Math.round((elapsedMinutes / estimatedTotalMinutes) * 100)));
+
+    // Format remaining time
+    let remaining = '';
+    if (diffMinutes < 1) {
+      remaining = 'Llegando ahora';
+    } else if (diffMinutes < 60) {
+      remaining = `${diffMinutes} min`;
+    } else {
+      const hours = Math.floor(diffMinutes / 60);
+      const mins = diffMinutes % 60;
+      remaining = mins > 0 ? `${hours}h ${mins}min` : `${hours}h`;
+    }
+
+    return { remaining, progress, totalMinutes: estimatedTotalMinutes };
+  }
+
+  private formatTime(isoString: string): string {
+    const date = new Date(isoString);
+    const hours = date.getHours();
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    const displayHours = hours % 12 || 12;
+    return `${displayHours}:${minutes} ${ampm}`;
   }
 
   refreshMap(): void {
