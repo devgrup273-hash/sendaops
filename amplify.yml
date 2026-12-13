@@ -5,6 +5,7 @@ frontend:
       commands:
         - npm install -g pnpm@10.33.0
         - pnpm install
+        - npx ng analytics disable
     build:
       commands:
         - pnpm build
