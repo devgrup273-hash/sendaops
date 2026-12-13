@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { COPY, CanonicalStatus, CopyDict, Lang, STATUS_CSS, STATUS_LABELS, STATUS_VALUES } from './i18n';
@@ -104,6 +104,7 @@ function getOrCreateWorkspaceId(): string {
 })
 export class AppComponent implements OnInit, OnDestroy {
   private readonly http = inject(HttpClient);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly onPopState = (): void => this.syncTrackingFromUrl();
 
   readonly workspaceId = getOrCreateWorkspaceId();
@@ -496,13 +497,15 @@ export class AppComponent implements OnInit, OnDestroy {
         this.movementType = 'customer_delivery';
         console.log('🔧 Step 4: Closing modal');
         this.showCreate = false;
-        console.log('🔧 Step 5: Resetting loading flag');
+        console.log('🔧 Step 5: Force change detection');
+        this.cdr.detectChanges();
+        console.log('🔧 Step 6: Resetting loading flag');
         this.createLoading = false;
-        console.log('🔧 Step 6: Reloading shipments');
+        console.log('🔧 Step 7: Reloading shipments');
         this.reloadShipments();
-        console.log('🔧 Step 7: Showing toast');
+        console.log('🔧 Step 8: Showing toast');
         this.showToast(`${shipment.id} · ${this.copy.shipmentCreatedToast}`);
-        console.log('🔧 Step 8: ALL DONE!');
+        console.log('🔧 Step 9: ALL DONE!');
       },
       error: (err) => {
         console.error('🔴 Failed to create shipment:', err);
