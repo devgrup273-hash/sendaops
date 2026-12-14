@@ -278,6 +278,25 @@ function apiUrl(path: string): string {
         stroke-dashoffset: -100;
       }
     }
+
+    :host ::ng-deep .truck-marker {
+      z-index: 1000 !important;
+    }
+
+    @keyframes pulse {
+      0% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 0.3;
+      }
+      50% {
+        transform: translate(-50%, -50%) scale(1.2);
+        opacity: 0.1;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 0.3;
+      }
+    }
   `]
 })
 export class MapComponent implements OnInit, OnDestroy {
@@ -401,6 +420,66 @@ export class MapComponent implements OnInit, OnDestroy {
       ).addTo(this.map!);
 
       this.markers.push(routeLine as any);
+
+      // Add truck marker at current position (animated)
+      if (shipment.status === 'In Transit' || shipment.status === 'Out for Delivery') {
+        const { progress } = this.calculateProgress(shipment.eta, shipment.status);
+        
+        // Calculate truck position along the route based on progress
+        const progressDecimal = progress / 100;
+        const truckLat = shipment.origin.lat + (shipment.destination.lat - shipment.origin.lat) * progressDecimal;
+        const truckLng = shipment.origin.lng + (shipment.destination.lng - shipment.origin.lng) * progressDecimal;
+
+        const truckIcon = L.divIcon({
+          className: 'truck-marker',
+          html: `
+            <div style="position:relative;width:32px;height:32px;">
+              <div style="
+                position:absolute;
+                top:50%;
+                left:50%;
+                transform:translate(-50%,-50%);
+                width:28px;
+                height:28px;
+                background:white;
+                border-radius:50%;
+                box-shadow:0 2px 8px rgba(0,0,0,0.25);
+                display:flex;
+                align-items:center;
+                justify-content:center;
+              ">
+                <i class="fas fa-truck" style="color:#3b82f6;font-size:14px;"></i>
+              </div>
+              <div style="
+                position:absolute;
+                top:50%;
+                left:50%;
+                transform:translate(-50%,-50%);
+                width:40px;
+                height:40px;
+                border:2px solid #3b82f6;
+                border-radius:50%;
+                opacity:0.3;
+                animation:pulse 2s infinite;
+              "></div>
+            </div>
+          `,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16],
+        });
+
+        const truckMarker = L.marker([truckLat, truckLng], { icon: truckIcon })
+          .bindPopup(`
+            <div style="text-align:center;min-width:150px;">
+              <strong style="color:#3b82f6;"><i class="fas fa-truck"></i> En camino</strong><br/>
+              <span style="font-size:11px;color:#6b7280;">${shipment.id}</span><br/>
+              <span style="font-size:12px;margin-top:4px;display:block;">${progress}% completado</span>
+            </div>
+          `)
+          .addTo(this.map!);
+        
+        this.markers.push(truckMarker);
+      }
     });
 
     // Add city labels
