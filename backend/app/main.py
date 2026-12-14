@@ -14,6 +14,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.agent import run_public_tracking_qa, run_route_triage, run_smart_dispatch
+from app.location import calculate_route, parse_coordinates, RouteCalculationError
 from app.store import (
     MovementType,
     add_done_event,
@@ -340,6 +341,75 @@ def get_map_data(workspace_id: str = Depends(get_workspace_id)) -> dict[str, obj
         "center": {"lat": 13.6929, "lng": -89.2182},  # San Salvador
         "zoom": 10,
     }
+
+
+@app.get("/api/shipments/{shipment_id}/route")
+def get_shipment_route(
+    shipment_id: str,
+    workspace_id: str = Depends(get_workspace_id),
+) -> dict[str, object]:
+    """
+    Calculate real route for a shipment using AWS Location Service.
+    
+    Returns:
+        - distance_km: Real distance by road
+        - duration_min: Estimated travel time
+        - polyline: Array of [lat, lng] coordinates for the route
+        - bounds: Map bounds [[min_lat, min_lng], [max_lat, max_lng]]
+    """
+    from app.geo_data import get_city_coords
+    
+    shipment = require_shipment(workspace_id, shipment_id)
+    
+    # Get origin and destination coordinates
+    origin_coords = get_city_coords(str(shipment["origin"]))
+    dest_coords = get_city_coords(str(shipment["destination"]))
+    
+    if not origin_coords or not dest_coords:
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to find coordinates for origin or destination"
+        )
+    
+    try:
+        # Calculate route using AWS Location Service
+        route_data = calculate_route(
+            origin_lat=origin_coords["lat"],
+            origin_lng=origin_coords["lng"],
+            dest_lat=dest_coords["lat"],
+            dest_lng=dest_coords["lng"],
+            travel_mode="Truck",  # Use Truck mode for logistics
+        )
+        
+        return {
+            "shipmentId": shipment_id,
+            "status": shipment["status"],
+            "origin": {
+                "name": shipment["origin"],
+                "lat": origin_coords["lat"],
+                "lng": origin_coords["lng"],
+            },
+            "destination": {
+                "name": shipment["destination"],
+                "lat": dest_coords["lat"],
+                "lng": dest_coords["lng"],
+            },
+            "route": {
+                "distance_km": route_data["distance_km"],
+                "duration_min": route_data["duration_min"],
+                "polyline": route_data["polyline"],
+                "bounds": route_data["bounds"],
+                "geometry_points": route_data["geometry_points"],
+            },
+            "eta": shipment["eta"],
+            "provider": "AWS Location Service (HERE)",
+        }
+        
+    except RouteCalculationError as e:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Route calculation failed: {str(e)}"
+        ) from e
 
 
 class PredictDelayRequest(InputModel):

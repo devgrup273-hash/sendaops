@@ -9,6 +9,14 @@ interface CityCoords {
   name: string;
 }
 
+interface RouteData {
+  distance_km: number;
+  duration_min: number;
+  polyline: [number, number][];
+  bounds: [[number, number], [number, number]];
+  geometry_points: number;
+}
+
 interface ShipmentMarker {
   id: string;
   recipient: string;
@@ -18,6 +26,7 @@ interface ShipmentMarker {
   destination: CityCoords;
   movementType: string;
   eta: string;
+  route?: RouteData;
 }
 
 interface MapData {
@@ -384,102 +393,11 @@ export class MapComponent implements OnInit, OnDestroy {
       iconAnchor: [9, 9],
     });
 
-    // Add shipment markers and routes
+    // Load routes for each shipment and render
     data.shipments.forEach(shipment => {
-      // Origin marker
-      const originMarker = L.marker([shipment.origin.lat, shipment.origin.lng], { icon: originIcon })
-        .bindPopup(`<div class="shipment-popup"><strong>Origen:</strong> ${shipment.origin.name}</div>`)
-        .addTo(this.map!);
-      this.markers.push(originMarker);
-
-      // Destination marker
-      const destMarker = L.marker([shipment.destination.lat, shipment.destination.lng], { icon: destinationIcon })
-        .bindPopup(this.createPopupContent(shipment))
-        .addTo(this.map!);
-      this.markers.push(destMarker);
-
-      // Route line with animated progress
-      const routeColor = shipment.status === 'Incident' 
-        ? '#ef4444' 
-        : shipment.status === 'Out for Delivery'
-        ? '#f59e0b'
-        : '#3b82f6';
-      
-      const routeLine = L.polyline(
-        [
-          [shipment.origin.lat, shipment.origin.lng],
-          [shipment.destination.lat, shipment.destination.lng],
-        ],
-        {
-          color: routeColor,
-          weight: 3,
-          opacity: 0.7,
-          dashArray: '10, 10',
-          className: 'custom-route-line',
-        }
-      ).addTo(this.map!);
-
-      this.markers.push(routeLine as any);
-
-      // Add truck marker at current position (animated)
-      if (shipment.status === 'In Transit' || shipment.status === 'Out for Delivery') {
-        const { progress } = this.calculateProgress(shipment.eta, shipment.status);
-        
-        // Calculate truck position along the route based on progress
-        const progressDecimal = progress / 100;
-        const truckLat = shipment.origin.lat + (shipment.destination.lat - shipment.origin.lat) * progressDecimal;
-        const truckLng = shipment.origin.lng + (shipment.destination.lng - shipment.origin.lng) * progressDecimal;
-
-        const truckIcon = L.divIcon({
-          className: 'truck-marker',
-          html: `
-            <div style="position:relative;width:32px;height:32px;">
-              <div style="
-                position:absolute;
-                top:50%;
-                left:50%;
-                transform:translate(-50%,-50%);
-                width:28px;
-                height:28px;
-                background:white;
-                border-radius:50%;
-                box-shadow:0 2px 8px rgba(0,0,0,0.25);
-                display:flex;
-                align-items:center;
-                justify-content:center;
-              ">
-                <i class="fas fa-truck" style="color:#3b82f6;font-size:14px;"></i>
-              </div>
-              <div style="
-                position:absolute;
-                top:50%;
-                left:50%;
-                transform:translate(-50%,-50%);
-                width:40px;
-                height:40px;
-                border:2px solid #3b82f6;
-                border-radius:50%;
-                opacity:0.3;
-                animation:pulse 2s infinite;
-              "></div>
-            </div>
-          `,
-          iconSize: [32, 32],
-          iconAnchor: [16, 16],
-        });
-
-        const truckMarker = L.marker([truckLat, truckLng], { icon: truckIcon })
-          .bindPopup(`
-            <div style="text-align:center;min-width:150px;">
-              <strong style="color:#3b82f6;"><i class="fas fa-truck"></i> En camino</strong><br/>
-              <span style="font-size:11px;color:#6b7280;">${shipment.id}</span><br/>
-              <span style="font-size:12px;margin-top:4px;display:block;">${progress}% completado</span>
-            </div>
-          `)
-          .addTo(this.map!);
-        
-        this.markers.push(truckMarker);
-      }
+      this.loadShipmentRoute(shipment).then(shipmentWithRoute => {
+        this.renderShipment(shipmentWithRoute, originIcon, destinationIcon);
+      });
     });
 
     // Add city labels
@@ -506,6 +424,167 @@ export class MapComponent implements OnInit, OnDestroy {
     }
   }
 
+  private async loadShipmentRoute(shipment: ShipmentMarker): Promise<ShipmentMarker> {
+    const headers = new HttpHeaders({ 'X-Workspace-Id': this.workspaceId });
+    
+    try {
+      const routeData = await this.http
+        .get<any>(apiUrl(`/api/shipments/${shipment.id}/route`), { headers })
+        .toPromise();
+      
+      return {
+        ...shipment,
+        route: routeData.route,
+      };
+    } catch (error) {
+      console.error(`Failed to load route for ${shipment.id}:`, error);
+      // Return shipment without route (will fall back to straight line)
+      return shipment;
+    }
+  }
+
+  private renderShipment(
+    shipment: ShipmentMarker,
+    originIcon: L.DivIcon,
+    destinationIcon: L.DivIcon
+  ): void {
+    if (!this.map) return;
+
+    // Origin marker
+    const originMarker = L.marker([shipment.origin.lat, shipment.origin.lng], { icon: originIcon })
+      .bindPopup(`<div class="shipment-popup"><strong>Origen:</strong> ${shipment.origin.name}</div>`)
+      .addTo(this.map!);
+    this.markers.push(originMarker);
+
+    // Destination marker
+    const destMarker = L.marker([shipment.destination.lat, shipment.destination.lng], { icon: destinationIcon })
+      .bindPopup(this.createPopupContent(shipment))
+      .addTo(this.map!);
+    this.markers.push(destMarker);
+
+    // Route line - use real polyline if available, otherwise straight line
+    const routeColor = shipment.status === 'Incident' 
+      ? '#ef4444' 
+      : shipment.status === 'Out for Delivery'
+      ? '#f59e0b'
+      : '#3b82f6';
+    
+    const routeCoordinates = shipment.route?.polyline || [
+      [shipment.origin.lat, shipment.origin.lng],
+      [shipment.destination.lat, shipment.destination.lng],
+    ];
+    
+    const routeLine = L.polyline(routeCoordinates, {
+      color: routeColor,
+      weight: 3,
+      opacity: 0.7,
+      dashArray: '10, 10',
+      className: 'custom-route-line',
+    }).addTo(this.map!);
+
+    this.markers.push(routeLine as any);
+
+    // Add waypoint markers every 20% of the route if using real polyline
+    if (shipment.route?.polyline && shipment.route.polyline.length > 10) {
+      const polyline = shipment.route.polyline;
+      const waypointIndices = [
+        Math.floor(polyline.length * 0.2),
+        Math.floor(polyline.length * 0.4),
+        Math.floor(polyline.length * 0.6),
+        Math.floor(polyline.length * 0.8),
+      ];
+
+      waypointIndices.forEach(index => {
+        if (index < polyline.length) {
+          const waypointMarker = L.circleMarker(polyline[index], {
+            radius: 4,
+            fillColor: '#3b82f6',
+            fillOpacity: 0.6,
+            color: '#fff',
+            weight: 2,
+          }).addTo(this.map!);
+          this.markers.push(waypointMarker as any);
+        }
+      });
+    }
+
+    // Add truck marker at current position (animated along route)
+    if (shipment.status === 'In Transit' || shipment.status === 'Out for Delivery') {
+      const { progress } = this.calculateProgress(shipment.eta, shipment.status);
+      
+      // Calculate truck position along the route based on progress
+      let truckLat: number;
+      let truckLng: number;
+
+      if (shipment.route?.polyline) {
+        // Use real polyline for truck position
+        const polyline = shipment.route.polyline;
+        const targetIndex = Math.floor((polyline.length - 1) * (progress / 100));
+        const position = polyline[targetIndex];
+        truckLat = position[0];
+        truckLng = position[1];
+      } else {
+        // Fall back to linear interpolation for straight line
+        const progressDecimal = progress / 100;
+        truckLat = shipment.origin.lat + (shipment.destination.lat - shipment.origin.lat) * progressDecimal;
+        truckLng = shipment.origin.lng + (shipment.destination.lng - shipment.origin.lng) * progressDecimal;
+      }
+
+      const truckIcon = L.divIcon({
+        className: 'truck-marker',
+        html: `
+          <div style="position:relative;width:32px;height:32px;">
+            <div style="
+              position:absolute;
+              top:50%;
+              left:50%;
+              transform:translate(-50%,-50%);
+              width:28px;
+              height:28px;
+              background:white;
+              border-radius:50%;
+              box-shadow:0 2px 8px rgba(0,0,0,0.25);
+              display:flex;
+              align-items:center;
+              justify-content:center;
+            ">
+              <i class="fas fa-truck" style="color:#3b82f6;font-size:14px;"></i>
+            </div>
+            <div style="
+              position:absolute;
+              top:50%;
+              left:50%;
+              transform:translate(-50%,-50%);
+              width:40px;
+              height:40px;
+              border:2px solid #3b82f6;
+              border-radius:50%;
+              opacity:0.3;
+              animation:pulse 2s infinite;
+            "></div>
+          </div>
+        `,
+        iconSize: [32, 32],
+        iconAnchor: [16, 16],
+      });
+
+      const truckMarker = L.marker([truckLat, truckLng], { icon: truckIcon })
+        .bindPopup(`
+          <div style="text-align:center;min-width:150px;">
+            <strong style="color:#3b82f6;"><i class="fas fa-truck"></i> En camino</strong><br/>
+            <span style="font-size:11px;color:#6b7280;">${shipment.id}</span><br/>
+            <span style="font-size:12px;margin-top:4px;display:block;">${progress}% completado</span>
+            ${shipment.route ? `<span style="font-size:11px;color:#10b981;display:block;margin-top:2px;">
+              <i class="fas fa-route"></i> ${shipment.route.distance_km} km
+            </span>` : ''}
+          </div>
+        `)
+        .addTo(this.map!);
+      
+      this.markers.push(truckMarker);
+    }
+  }
+
   private createPopupContent(shipment: ShipmentMarker): string {
     const statusClass = shipment.status === 'In Transit'
       ? 'status-in-transit'
@@ -526,6 +605,45 @@ export class MapComponent implements OnInit, OnDestroy {
     // Calculate time remaining and progress
     const { remaining, progress, totalMinutes } = this.calculateProgress(shipment.eta, shipment.status);
 
+    // Route info section with real data from AWS Location Service
+    const routeInfoSection = shipment.route ? `
+      <div style="
+        margin-top:10px;
+        padding:8px 12px;
+        background:#f0f9ff;
+        border:1px solid #bfdbfe;
+        border-radius:6px;
+        display:flex;
+        gap:16px;
+        justify-content:space-around;
+      ">
+        <div style="text-align:center;">
+          <div style="font-size:11px;color:#1e40af;margin-bottom:2px;">
+            <i class="fas fa-route"></i> Distancia
+          </div>
+          <div style="font-size:14px;font-weight:700;color:#1e3a8a;">
+            ${shipment.route.distance_km} km
+          </div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:11px;color:#1e40af;margin-bottom:2px;">
+            <i class="far fa-clock"></i> Duración
+          </div>
+          <div style="font-size:14px;font-weight:700;color:#1e3a8a;">
+            ${Math.round(shipment.route.duration_min)} min
+          </div>
+        </div>
+      </div>
+      <div style="
+        margin-top:6px;
+        font-size:10px;
+        color:#6b7280;
+        text-align:center;
+      ">
+        <i class="fas fa-map-marked-alt"></i> Ruta real calculada con AWS Location Service
+      </div>
+    ` : '';
+
     const progressSection = (shipment.status === 'In Transit' || shipment.status === 'Out for Delivery') ? `
       <div class="progress-section">
         <div class="progress-label">
@@ -537,7 +655,7 @@ export class MapComponent implements OnInit, OnDestroy {
         </div>
         <div class="time-remaining">
           <i class="far fa-clock"></i>
-          <span><strong>${remaining}</strong> restante • ${totalMinutes} min total</span>
+          <span><strong>${remaining}</strong> restante${shipment.route ? ` • ${Math.round(shipment.route.duration_min)} min total` : ''}</span>
         </div>
       </div>
     ` : '';
@@ -558,7 +676,8 @@ export class MapComponent implements OnInit, OnDestroy {
           <span class="popup-label"><i class="fas fa-location-dot"></i> Destino:</span>
           <span class="popup-value">${shipment.destination.name}</span>
         </div>
-        <div class="popup-row">
+        ${routeInfoSection}
+        <div class="popup-row" style="margin-top:10px;">
           <span class="popup-label"><i class="far fa-clock"></i> Llegada estimada:</span>
           <span class="popup-value">${this.formatTime(shipment.eta)}</span>
         </div>
