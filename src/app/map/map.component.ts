@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 
 interface CityCoords {
@@ -44,21 +45,115 @@ function apiUrl(path: string): string {
 @Component({
   selector: 'app-map',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   template: `
     <div class="map-container">
       <div class="map-header">
         <h3>{{ title }}</h3>
-        <button type="button" class="refresh-btn" (click)="refreshMap()" [disabled]="loading">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="23 4 23 10 17 10"></polyline>
-            <polyline points="1 20 1 14 7 14"></polyline>
-            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-          </svg>
-          {{ loading ? 'Cargando...' : 'Actualizar' }}
+        <div class="header-controls">
+          <!-- Map Style Toggle -->
+          <div class="map-style-toggle">
+            <button 
+              type="button" 
+              class="style-btn" 
+              [class.active]="mapStyle === 'streets'"
+              (click)="changeMapStyle('streets')"
+              title="Vista de calles">
+              <i class="fas fa-map"></i>
+            </button>
+            <button 
+              type="button" 
+              class="style-btn" 
+              [class.active]="mapStyle === 'satellite'"
+              (click)="changeMapStyle('satellite')"
+              title="Vista satelital">
+              <i class="fas fa-satellite"></i>
+            </button>
+          </div>
+          
+          <button type="button" class="refresh-btn" (click)="refreshMap()" [disabled]="loading">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            {{ loading ? 'Cargando...' : 'Actualizar' }}
+          </button>
+        </div>
+      </div>
+      
+      <!-- Metrics Overlay -->
+      <div class="map-metrics-overlay">
+        <div class="metric-card">
+          <i class="fas fa-truck"></i>
+          <div class="metric-value">{{ metrics.activeVehicles }}</div>
+          <div class="metric-label">Vehículos activos</div>
+        </div>
+        
+        <div class="metric-card">
+          <i class="fas fa-route"></i>
+          <div class="metric-value">{{ metrics.totalDistance }} km</div>
+          <div class="metric-label">Distancia total</div>
+        </div>
+        
+        <div class="metric-card">
+          <i class="fas fa-box-open"></i>
+          <div class="metric-value">{{ metrics.deliveredToday }}</div>
+          <div class="metric-label">Entregas hoy</div>
+        </div>
+        
+        <div class="metric-card">
+          <i class="fas fa-clock"></i>
+          <div class="metric-value">{{ metrics.avgDeliveryTime }} min</div>
+          <div class="metric-label">Tiempo promedio</div>
+        </div>
+      </div>
+      
+      <!-- Filters -->
+      <div class="map-filters">
+        <label class="filter-label">
+          <input 
+            type="checkbox" 
+            [(ngModel)]="filters.inTransit" 
+            (change)="applyFilters()">
+          <i class="fas fa-truck" style="color:#3b82f6;"></i>
+          <span>En tránsito</span>
+          <span class="filter-count">({{ getFilterCount('In Transit') }})</span>
+        </label>
+        
+        <label class="filter-label">
+          <input 
+            type="checkbox" 
+            [(ngModel)]="filters.outForDelivery" 
+            (change)="applyFilters()">
+          <i class="fas fa-shipping-fast" style="color:#f59e0b;"></i>
+          <span>En reparto</span>
+          <span class="filter-count">({{ getFilterCount('Out for Delivery') }})</span>
+        </label>
+        
+        <label class="filter-label">
+          <input 
+            type="checkbox" 
+            [(ngModel)]="filters.incidents" 
+            (change)="applyFilters()">
+          <i class="fas fa-exclamation-triangle" style="color:#ef4444;"></i>
+          <span>Incidentes</span>
+          <span class="filter-count">({{ getFilterCount('Incident') }})</span>
+        </label>
+        
+        <button 
+          type="button" 
+          class="heatmap-toggle" 
+          [class.active]="showHeatmap"
+          (click)="toggleHeatmap()"
+          title="Mapa de calor de entregas">
+          <i class="fas fa-fire"></i>
+          <span>Heatmap</span>
         </button>
       </div>
+      
       <div id="shipment-map" class="map-view"></div>
+      
       @if (activeShipments === 0) {
         <div class="map-empty">
           <p>No hay envíos en tránsito en este momento</p>
@@ -88,6 +183,172 @@ function apiUrl(path: string): string {
       font-size: 18px;
       font-weight: 600;
       color: #1f3425;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .map-style-toggle {
+      display: flex;
+      gap: 4px;
+      background: #f3f4f6;
+      border-radius: 8px;
+      padding: 4px;
+    }
+
+    .style-btn {
+      padding: 6px 12px;
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #6b7280;
+      font-size: 14px;
+    }
+
+    .style-btn:hover {
+      background: #e5e7eb;
+      color: #374151;
+    }
+
+    .style-btn.active {
+      background: white;
+      color: #1f3425;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    .map-metrics-overlay {
+      position: absolute;
+      top: 80px;
+      left: 20px;
+      z-index: 1000;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      max-width: 600px;
+    }
+
+    .metric-card {
+      background: white;
+      border-radius: 10px;
+      padding: 12px 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 140px;
+      transition: transform 0.2s;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .metric-card i {
+      font-size: 24px;
+      color: #3b82f6;
+    }
+
+    .metric-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1f3425;
+      line-height: 1;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+
+    .map-filters {
+      position: absolute;
+      top: 80px;
+      right: 20px;
+      z-index: 1000;
+      background: white;
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 200px;
+    }
+
+    .filter-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+      font-size: 14px;
+      color: #374151;
+    }
+
+    .filter-label:hover {
+      background: #f9fafb;
+    }
+
+    .filter-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .filter-label i {
+      font-size: 16px;
+    }
+
+    .filter-label span {
+      flex: 1;
+    }
+
+    .filter-count {
+      font-size: 12px;
+      color: #9ca3af;
+      font-weight: 500;
+    }
+
+    .heatmap-toggle {
+      margin-top: 8px;
+      padding: 10px;
+      background: #f3f4f6;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: #374151;
+      transition: all 0.2s;
+    }
+
+    .heatmap-toggle:hover {
+      background: #e5e7eb;
+    }
+
+    .heatmap-toggle.active {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+    }
+
+    .heatmap-toggle i {
+      font-size: 16px;
     }
 
     .refresh-btn {
@@ -345,10 +606,12 @@ export class MapComponent implements OnInit, OnDestroy {
     }).setView([13.6929, -89.2182], 10);
 
     // Add OpenStreetMap tiles
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    this.tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap contributors',
       maxZoom: 18,
-    }).addTo(this.map);
+    });
+    
+    this.tileLayer.addTo(this.map);
   }
 
   private loadMapData(): void {
@@ -377,6 +640,10 @@ export class MapComponent implements OnInit, OnDestroy {
     this.markers = [];
 
     this.activeShipments = data.shipments.length;
+    this.allShipments = data.shipments; // Store for filters
+
+    // Calculate metrics
+    this.calculateMetrics(data.shipments);
 
     // Create custom icons
     const originIcon = L.divIcon({
@@ -730,5 +997,146 @@ export class MapComponent implements OnInit, OnDestroy {
 
   refreshMap(): void {
     this.loadMapData();
+  }
+
+  // ========== NEW FEATURES ==========
+
+  // Map style toggle
+  mapStyle: 'streets' | 'satellite' = 'streets';
+  private tileLayer!: L.TileLayer;
+
+  changeMapStyle(style: 'streets' | 'satellite'): void {
+    if (!this.map || this.mapStyle === style) return;
+    
+    this.mapStyle = style;
+    
+    const tileUrls = {
+      streets: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+    };
+    
+    if (this.tileLayer) {
+      this.map.removeLayer(this.tileLayer);
+    }
+    
+    this.tileLayer = L.tileLayer(tileUrls[style], {
+      attribution: style === 'satellite' 
+        ? '© Esri' 
+        : '© OpenStreetMap contributors',
+      maxZoom: 18,
+    });
+    
+    this.tileLayer.addTo(this.map);
+  }
+
+  // Metrics
+  metrics = {
+    activeVehicles: 0,
+    totalDistance: 0,
+    deliveredToday: 0,
+    avgDeliveryTime: 0
+  };
+
+  private calculateMetrics(shipments: ShipmentMarker[]): void {
+    this.metrics.activeVehicles = shipments.filter(
+      s => s.status === 'In Transit' || s.status === 'Out for Delivery'
+    ).length;
+    
+    this.metrics.totalDistance = Math.round(
+      shipments.reduce((sum, s) => sum + (s.route?.distance_km || 0), 0)
+    );
+    
+    this.metrics.deliveredToday = shipments.filter(s => s.status === 'Delivered').length;
+    
+    const totalDuration = shipments.reduce((sum, s) => sum + (s.route?.duration_min || 0), 0);
+    this.metrics.avgDeliveryTime = shipments.length > 0 
+      ? Math.round(totalDuration / shipments.length) 
+      : 0;
+  }
+
+  // Filters
+  filters = {
+    inTransit: true,
+    outForDelivery: true,
+    incidents: true
+  };
+
+  private allShipments: ShipmentMarker[] = [];
+
+  getFilterCount(status: string): number {
+    return this.allShipments.filter(s => s.status === status).length;
+  }
+
+  applyFilters(): void {
+    if (!this.map) return;
+    
+    // Clear and redraw with filters
+    this.markers.forEach(marker => marker.remove());
+    this.markers = [];
+    
+    const filteredShipments = this.allShipments.filter(shipment => {
+      if (shipment.status === 'In Transit' && !this.filters.inTransit) return false;
+      if (shipment.status === 'Out for Delivery' && !this.filters.outForDelivery) return false;
+      if (shipment.status === 'Incident' && !this.filters.incidents) return false;
+      return true;
+    });
+    
+    // Re-render filtered shipments
+    const originIcon = L.divIcon({
+      className: 'custom-marker',
+      html: '<div style="background:#10b981;width:12px;height:12px;border-radius:50%;border:2px solid white;box-shadow:0 2px 4px rgba(0,0,0,0.2)"></div>',
+      iconSize: [16, 16],
+      iconAnchor: [8, 8],
+    });
+
+    const destinationIcon = L.divIcon({
+      className: 'custom-marker',
+      html: '<div style="background:#ef4444;width:14px;height:14px;border-radius:50%;border:2px solid white;box-shadow:0 2px 4px rgba(0,0,0,0.2)"></div>',
+      iconSize: [18, 18],
+      iconAnchor: [9, 9],
+    });
+    
+    filteredShipments.forEach(shipment => {
+      this.renderShipment(shipment, originIcon, destinationIcon);
+    });
+  }
+
+  // Heatmap
+  showHeatmap = false;
+  private heatmapLayer?: L.Layer;
+
+  toggleHeatmap(): void {
+    this.showHeatmap = !this.showHeatmap;
+    
+    if (this.showHeatmap) {
+      this.createHeatmap();
+    } else if (this.heatmapLayer && this.map) {
+      this.map.removeLayer(this.heatmapLayer);
+      this.heatmapLayer = undefined;
+    }
+  }
+
+  private createHeatmap(): void {
+    if (!this.map || this.allShipments.length === 0) return;
+    
+    // Simple heatmap using circle markers with opacity
+    const heatmapMarkers: L.Circle[] = [];
+    
+    this.allShipments.forEach(shipment => {
+      const circle = L.circle([shipment.destination.lat, shipment.destination.lng], {
+        radius: 5000, // 5km radius
+        fillColor: '#ef4444',
+        fillOpacity: 0.15,
+        color: '#ef4444',
+        weight: 1,
+        opacity: 0.3
+      });
+      
+      heatmapMarkers.push(circle);
+      circle.addTo(this.map!);
+    });
+    
+    // Store for later removal
+    this.heatmapLayer = L.layerGroup(heatmapMarkers);
   }
 }
