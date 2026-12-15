@@ -82,33 +82,6 @@ function apiUrl(path: string): string {
         </div>
       </div>
       
-      <!-- Metrics Overlay -->
-      <div class="map-metrics-overlay">
-        <div class="metric-card">
-          <i class="fas fa-truck"></i>
-          <div class="metric-value">{{ metrics.activeVehicles }}</div>
-          <div class="metric-label">Vehículos activos</div>
-        </div>
-        
-        <div class="metric-card">
-          <i class="fas fa-route"></i>
-          <div class="metric-value">{{ metrics.totalDistance }} km</div>
-          <div class="metric-label">Distancia total</div>
-        </div>
-        
-        <div class="metric-card">
-          <i class="fas fa-box-open"></i>
-          <div class="metric-value">{{ metrics.deliveredToday }}</div>
-          <div class="metric-label">Entregas hoy</div>
-        </div>
-        
-        <div class="metric-card">
-          <i class="fas fa-clock"></i>
-          <div class="metric-value">{{ metrics.avgDeliveryTime }} min</div>
-          <div class="metric-label">Tiempo promedio</div>
-        </div>
-      </div>
-      
       <!-- Filters -->
       <div class="map-filters">
         <label class="filter-label">
@@ -152,7 +125,44 @@ function apiUrl(path: string): string {
         </button>
       </div>
       
-      <div id="shipment-map" class="map-view"></div>
+      <div class="map-wrapper">
+        <!-- Metrics Overlay (DENTRO del wrapper del mapa) -->
+        <div class="map-metrics-overlay">
+          <div class="metric-card">
+            <i class="fas fa-truck"></i>
+            <div>
+              <div class="metric-value">{{ metrics.activeVehicles }}</div>
+              <div class="metric-label">Vehículos activos</div>
+            </div>
+          </div>
+          
+          <div class="metric-card">
+            <i class="fas fa-route"></i>
+            <div>
+              <div class="metric-value">{{ metrics.totalDistance }} km</div>
+              <div class="metric-label">Distancia total</div>
+            </div>
+          </div>
+          
+          <div class="metric-card">
+            <i class="fas fa-box-open"></i>
+            <div>
+              <div class="metric-value">{{ metrics.deliveredToday }}</div>
+              <div class="metric-label">Entregas hoy</div>
+            </div>
+          </div>
+          
+          <div class="metric-card">
+            <i class="fas fa-clock"></i>
+            <div>
+              <div class="metric-value">{{ metrics.avgDeliveryTime }} min</div>
+              <div class="metric-label">Tiempo promedio</div>
+            </div>
+          </div>
+        </div>
+        
+        <div id="shipment-map" class="map-view"></div>
+      </div>
       
       @if (activeShipments === 0) {
         <div class="map-empty">
@@ -223,16 +233,18 @@ function apiUrl(path: string): string {
 
     .map-metrics-overlay {
       position: absolute;
-      top: 80px;
+      top: 20px;
       left: 20px;
       z-index: 1000;
       display: flex;
       gap: 12px;
       flex-wrap: wrap;
       max-width: 600px;
+      pointer-events: none;
     }
 
     .metric-card {
+      pointer-events: auto;
       background: white;
       border-radius: 10px;
       padding: 12px 16px;
@@ -271,7 +283,7 @@ function apiUrl(path: string): string {
 
     .map-filters {
       position: absolute;
-      top: 80px;
+      top: 20px;
       right: 20px;
       z-index: 1000;
       background: white;
@@ -375,8 +387,13 @@ function apiUrl(path: string): string {
       cursor: not-allowed;
     }
 
-    .map-view {
+    .map-wrapper {
+      position: relative;
       height: 450px;
+    }
+
+    .map-view {
+      height: 100%;
       position: relative;
       z-index: 1;
     }
@@ -1104,7 +1121,7 @@ export class MapComponent implements OnInit, OnDestroy {
       return true;
     });
     
-    // Re-render filtered shipments
+    // Create custom icons
     const originIcon = L.divIcon({
       className: 'custom-marker',
       html: '<div style="background:#10b981;width:12px;height:12px;border-radius:50%;border:2px solid white;box-shadow:0 2px 4px rgba(0,0,0,0.2)"></div>',
@@ -1119,9 +1136,30 @@ export class MapComponent implements OnInit, OnDestroy {
       iconAnchor: [9, 9],
     });
     
+    // Re-render filtered shipments (mantiene las rutas porque ya están en allShipments)
     filteredShipments.forEach(shipment => {
       this.renderShipment(shipment, originIcon, destinationIcon);
     });
+    
+    // Re-add city labels
+    if (this.allShipments.length > 0) {
+      const cities = new Map<string, { lat: number; lng: number; name: string }>();
+      this.allShipments.forEach(s => {
+        cities.set(s.origin.name, s.origin);
+        cities.set(s.destination.name, s.destination);
+      });
+      
+      cities.forEach(city => {
+        const cityLabel = L.marker([city.lat, city.lng], {
+          icon: L.divIcon({
+            className: 'city-label',
+            html: `<div style="background:rgba(255,255,255,0.9);padding:4px 8px;border-radius:4px;font-size:11px;font-weight:600;color:#374151;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,0.1)">${city.name}</div>`,
+            iconAnchor: [0, -20],
+          }),
+        }).addTo(this.map!);
+        this.markers.push(cityLabel);
+      });
+    }
   }
 
   // Heatmap
