@@ -1,8 +1,11 @@
 """AWS Location Service integration for route calculation."""
 from __future__ import annotations
+
 import logging
 from functools import lru_cache
+from math import atan2, cos, radians, sin, sqrt
 from typing import Any
+
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
@@ -170,8 +173,6 @@ def calculate_straight_line_distance(
     Returns:
         Distance in kilometers
     """
-    from math import radians, sin, cos, sqrt, atan2
-    
     R = 6371  # Earth radius in km
     
     lat1_rad = radians(lat1)

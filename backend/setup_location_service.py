@@ -3,8 +3,10 @@
 Setup script for AWS Location Service resources.
 Creates Route Calculator and Place Index for SendaOps.
 """
+import sys
+
 import boto3
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 
 def setup_location_service():
     """Create AWS Location Service resources."""
@@ -57,7 +59,7 @@ def setup_location_service():
         calc_response = location.describe_route_calculator(
             CalculatorName=route_calculator_name
         )
-        print(f"   ✅ Route Calculator verified:")
+        print("   ✅ Route Calculator verified:")
         print(f"      - Name: {calc_response['CalculatorName']}")
         print(f"      - ARN: {calc_response['CalculatorArn']}")
         print(f"      - Data Source: {calc_response['DataSource']}")
@@ -69,7 +71,7 @@ def setup_location_service():
         place_response = location.describe_place_index(
             IndexName=place_index_name
         )
-        print(f"   ✅ Place Index verified:")
+        print("   ✅ Place Index verified:")
         print(f"      - Name: {place_response['IndexName']}")
         print(f"      - ARN: {place_response['IndexArn']}")
         print(f"      - Data Source: {place_response['DataSource']}")
@@ -91,6 +93,6 @@ def setup_location_service():
 if __name__ == '__main__':
     try:
         setup_location_service()
-    except Exception as e:
+    except (ClientError, BotoCoreError) as e:
         print(f"\n❌ Setup failed: {e}")
-        exit(1)
+        sys.exit(1)
