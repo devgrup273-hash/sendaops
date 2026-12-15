@@ -51,6 +51,36 @@ function apiUrl(path: string): string {
       <div class="map-header">
         <h3>{{ title }}</h3>
         <div class="header-controls">
+          <!-- Filters (INLINE en header) -->
+          <div class="filters-inline">
+            <label class="filter-chip" [class.active]="filters.inTransit">
+              <input type="checkbox" [(ngModel)]="filters.inTransit" (change)="applyFilters()">
+              <i class="fas fa-truck"></i>
+              <span>Tránsito ({{ getFilterCount('In Transit') }})</span>
+            </label>
+            
+            <label class="filter-chip" [class.active]="filters.outForDelivery">
+              <input type="checkbox" [(ngModel)]="filters.outForDelivery" (change)="applyFilters()">
+              <i class="fas fa-shipping-fast"></i>
+              <span>Reparto ({{ getFilterCount('Out for Delivery') }})</span>
+            </label>
+            
+            <label class="filter-chip" [class.active]="filters.incidents">
+              <input type="checkbox" [(ngModel)]="filters.incidents" (change)="applyFilters()">
+              <i class="fas fa-exclamation-triangle"></i>
+              <span>Incidentes ({{ getFilterCount('Incident') }})</span>
+            </label>
+            
+            <button 
+              type="button" 
+              class="filter-chip heatmap-btn" 
+              [class.active]="showHeatmap"
+              (click)="toggleHeatmap()">
+              <i class="fas fa-fire"></i>
+              <span>Heat</span>
+            </button>
+          </div>
+          
           <!-- Map Style Toggle -->
           <div class="map-style-toggle">
             <button 
@@ -82,86 +112,35 @@ function apiUrl(path: string): string {
         </div>
       </div>
       
-      <!-- Filters -->
-      <div class="map-filters">
-        <label class="filter-label">
-          <input 
-            type="checkbox" 
-            [(ngModel)]="filters.inTransit" 
-            (change)="applyFilters()">
-          <i class="fas fa-truck" style="color:#3b82f6;"></i>
-          <span>En tránsito</span>
-          <span class="filter-count">({{ getFilterCount('In Transit') }})</span>
-        </label>
-        
-        <label class="filter-label">
-          <input 
-            type="checkbox" 
-            [(ngModel)]="filters.outForDelivery" 
-            (change)="applyFilters()">
-          <i class="fas fa-shipping-fast" style="color:#f59e0b;"></i>
-          <span>En reparto</span>
-          <span class="filter-count">({{ getFilterCount('Out for Delivery') }})</span>
-        </label>
-        
-        <label class="filter-label">
-          <input 
-            type="checkbox" 
-            [(ngModel)]="filters.incidents" 
-            (change)="applyFilters()">
-          <i class="fas fa-exclamation-triangle" style="color:#ef4444;"></i>
-          <span>Incidentes</span>
-          <span class="filter-count">({{ getFilterCount('Incident') }})</span>
-        </label>
-        
-        <button 
-          type="button" 
-          class="heatmap-toggle" 
-          [class.active]="showHeatmap"
-          (click)="toggleHeatmap()"
-          title="Mapa de calor de entregas">
-          <i class="fas fa-fire"></i>
-          <span>Heatmap</span>
-        </button>
-      </div>
-      
       <div class="map-wrapper">
-        <!-- Metrics Overlay (DENTRO del wrapper del mapa) -->
-        <div class="map-metrics-overlay">
-          <div class="metric-card">
+        <div id="shipment-map" class="map-view"></div>
+        
+        <!-- Metrics Bar (ABAJO del mapa, compacto) -->
+        <div class="map-metrics-bar">
+          <div class="metric-compact">
             <i class="fas fa-truck"></i>
-            <div>
-              <div class="metric-value">{{ metrics.activeVehicles }}</div>
-              <div class="metric-label">Vehículos activos</div>
-            </div>
+            <span class="metric-value">{{ metrics.activeVehicles }}</span>
+            <span class="metric-label">activos</span>
           </div>
           
-          <div class="metric-card">
+          <div class="metric-compact">
             <i class="fas fa-route"></i>
-            <div>
-              <div class="metric-value">{{ metrics.totalDistance }} km</div>
-              <div class="metric-label">Distancia total</div>
-            </div>
+            <span class="metric-value">{{ metrics.totalDistance }} km</span>
+            <span class="metric-label">total</span>
           </div>
           
-          <div class="metric-card">
+          <div class="metric-compact">
             <i class="fas fa-box-open"></i>
-            <div>
-              <div class="metric-value">{{ metrics.deliveredToday }}</div>
-              <div class="metric-label">Entregas hoy</div>
-            </div>
+            <span class="metric-value">{{ metrics.deliveredToday }}</span>
+            <span class="metric-label">entregadas</span>
           </div>
           
-          <div class="metric-card">
+          <div class="metric-compact">
             <i class="fas fa-clock"></i>
-            <div>
-              <div class="metric-value">{{ metrics.avgDeliveryTime }} min</div>
-              <div class="metric-label">Tiempo promedio</div>
-            </div>
+            <span class="metric-value">{{ metrics.avgDeliveryTime }} min</span>
+            <span class="metric-label">promedio</span>
           </div>
         </div>
-        
-        <div id="shipment-map" class="map-view"></div>
       </div>
       
       @if (activeShipments === 0) {
@@ -396,6 +375,102 @@ function apiUrl(path: string): string {
       height: 100%;
       position: relative;
       z-index: 1;
+    }
+
+    .map-metrics-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid #e5e7eb;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .metric-compact {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+    }
+
+    .metric-compact i {
+      color: #3b82f6;
+      font-size: 18px;
+    }
+
+    .metric-compact .metric-value {
+      font-weight: 700;
+      color: #1f3425;
+    }
+
+    .metric-compact .metric-label {
+      color: #6b7280;
+      font-size: 12px;
+    }
+
+    .filters-inline {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .filter-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: #f3f4f6;
+      border: 2px solid transparent;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #6b7280;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .filter-chip input[type="checkbox"] {
+      display: none;
+    }
+
+    .filter-chip i {
+      font-size: 14px;
+    }
+
+    .filter-chip:hover {
+      background: #e5e7eb;
+    }
+
+    .filter-chip.active {
+      background: #dbeafe;
+      border-color: #3b82f6;
+      color: #1e40af;
+    }
+
+    .filter-chip.active i {
+      color: #3b82f6;
+    }
+
+    .filter-chip.heatmap-btn {
+      border: none;
+      padding: 6px 10px;
+    }
+
+    .filter-chip.heatmap-btn.active {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .filter-chip.heatmap-btn.active i {
+      color: #ef4444;
     }
 
     .map-empty {
@@ -657,7 +732,6 @@ export class MapComponent implements OnInit, OnDestroy {
     this.markers = [];
 
     this.activeShipments = data.shipments.length;
-    this.allShipments = data.shipments; // Store for filters
 
     // Calculate metrics
     this.calculateMetrics(data.shipments);
@@ -677,10 +751,16 @@ export class MapComponent implements OnInit, OnDestroy {
       iconAnchor: [9, 9],
     });
 
-    // Load routes for each shipment and render
-    data.shipments.forEach(shipment => {
-      this.loadShipmentRoute(shipment).then(shipmentWithRoute => {
-        this.renderShipment(shipmentWithRoute, originIcon, destinationIcon);
+    // Load ALL routes first, THEN store in allShipments
+    Promise.all(
+      data.shipments.map(shipment => this.loadShipmentRoute(shipment))
+    ).then(shipmentsWithRoutes => {
+      console.log('✅ All routes loaded, storing in allShipments');
+      this.allShipments = shipmentsWithRoutes; // Store AFTER routes are loaded
+      
+      // Now render each shipment
+      shipmentsWithRoutes.forEach(shipment => {
+        this.renderShipment(shipment, originIcon, destinationIcon);
       });
     });
 
@@ -1110,6 +1190,8 @@ export class MapComponent implements OnInit, OnDestroy {
   applyFilters(): void {
     if (!this.map) return;
     
+    console.log('🔍 Applying filters. All shipments:', this.allShipments.length);
+    
     // Clear and redraw with filters
     this.markers.forEach(marker => marker.remove());
     this.markers = [];
@@ -1119,6 +1201,11 @@ export class MapComponent implements OnInit, OnDestroy {
       if (shipment.status === 'Out for Delivery' && !this.filters.outForDelivery) return false;
       if (shipment.status === 'Incident' && !this.filters.incidents) return false;
       return true;
+    });
+    
+    console.log('✅ Filtered shipments:', filteredShipments.length);
+    filteredShipments.forEach(s => {
+      console.log(`  - ${s.id}: Has route? ${!!s.route}, Polyline points: ${s.route?.polyline?.length || 0}`);
     });
     
     // Create custom icons
