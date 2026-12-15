@@ -1267,6 +1267,12 @@ export class MapComponent implements OnInit, OnDestroy {
   private createHeatmap(): void {
     if (!this.map || this.allShipments.length === 0) return;
     
+    // Remove old heatmap if it exists
+    if (this.heatmapLayer && this.map) {
+      this.map.removeLayer(this.heatmapLayer);
+      this.heatmapLayer = undefined;
+    }
+    
     // Simple heatmap using circle markers with opacity
     const heatmapMarkers: L.Circle[] = [];
     
@@ -1281,11 +1287,12 @@ export class MapComponent implements OnInit, OnDestroy {
       });
       
       heatmapMarkers.push(circle);
-      circle.addTo(this.map!);
+      // DON'T add directly to map - add to layerGroup instead
     });
     
-    // Store for later removal
+    // Create layerGroup and add it to map
     this.heatmapLayer = L.layerGroup(heatmapMarkers);
+    this.heatmapLayer.addTo(this.map!);
   }
 
   // Validate route is not corrupted (doesn't go too far from origin/dest)
