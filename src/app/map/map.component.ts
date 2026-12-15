@@ -729,30 +729,52 @@ export class MapComponent implements OnInit, OnDestroy {
       .addTo(this.map!);
     this.markers.push(destMarker);
 
-    // Route line - use real polyline if available, otherwise straight line
+    // Route line - use real polyline if available AND valid, otherwise straight line
     const routeColor = shipment.status === 'Incident' 
       ? '#ef4444' 
       : shipment.status === 'Out for Delivery'
       ? '#f59e0b'
       : '#3b82f6';
     
-    const routeCoordinates = shipment.route?.polyline || [
+    // Validate polyline has enough points and is not corrupted
+    const hasValidRoute = shipment.route?.polyline && 
+                         Array.isArray(shipment.route.polyline) && 
+                         shipment.route.polyline.length >= 2;
+    
+    const straightLine: L.LatLngExpression[] = [
       [shipment.origin.lat, shipment.origin.lng],
       [shipment.destination.lat, shipment.destination.lng],
     ];
+    
+    let routeCoordinates: L.LatLngExpression[] = straightLine;
+    
+    if (hasValidRoute) {
+      // Check if route goes outside reasonable bounds (data corruption check)
+      const isRouteCorrupted = this.isRouteOutOfBounds(
+        shipment.route!.polyline,
+        shipment.origin,
+        shipment.destination
+      );
+      
+      // If route is NOT corrupted, use it
+      if (!isRouteCorrupted) {
+        routeCoordinates = shipment.route!.polyline as L.LatLngExpression[];
+      }
+    }
     
     const routeLine = L.polyline(routeCoordinates, {
       color: routeColor,
       weight: 3,
       opacity: 0.7,
-      dashArray: '10, 10',
+      dashArray: routeCoordinates === straightLine ? '5, 15' : '10, 10', // Shorter dash if fallback
       className: 'custom-route-line',
     }).addTo(this.map!);
 
     this.markers.push(routeLine as any);
 
     // Add waypoint markers every 20% of the route if using real polyline
-    if (shipment.route?.polyline && shipment.route.polyline.length > 10) {
+    const useRealRoute = hasValidRoute && routeCoordinates !== straightLine;
+    if (useRealRoute && shipment.route && shipment.route.polyline.length > 10) {
       const polyline = shipment.route.polyline;
       const waypointIndices = [
         Math.floor(polyline.length * 0.2),
@@ -783,7 +805,8 @@ export class MapComponent implements OnInit, OnDestroy {
       let truckLat: number;
       let truckLng: number;
 
-      if (shipment.route?.polyline) {
+      // Only use polyline if valid and not corrupted
+      if (useRealRoute && shipment.route && shipment.route.polyline) {
         // Use real polyline for truck position
         const polyline = shipment.route.polyline;
         const targetIndex = Math.floor((polyline.length - 1) * (progress / 100));
@@ -1138,5 +1161,39 @@ export class MapComponent implements OnInit, OnDestroy {
     
     // Store for later removal
     this.heatmapLayer = L.layerGroup(heatmapMarkers);
+  }
+
+  // Validate route is not corrupted (doesn't go too far from origin/dest)
+  private isRouteOutOfBounds(
+    polyline: [number, number][],
+    origin: CityCoords,
+    destination: CityCoords
+  ): boolean {
+    // Calculate bounding box with 50% margin
+    const minLat = Math.min(origin.lat, destination.lat);
+    const maxLat = Math.max(origin.lat, destination.lat);
+    const minLng = Math.min(origin.lng, destination.lng);
+    const maxLng = Math.max(origin.lng, destination.lng);
+    
+    const latMargin = (maxLat - minLat) * 0.5;
+    const lngMargin = (maxLng - minLng) * 0.5;
+    
+    const bounds = {
+      minLat: minLat - latMargin,
+      maxLat: maxLat + latMargin,
+      minLng: minLng - lngMargin,
+      maxLng: maxLng + lngMargin,
+    };
+    
+    // Check if any point goes outside bounds
+    for (const [lat, lng] of polyline) {
+      if (lat < bounds.minLat || lat > bounds.maxLat ||
+          lng < bounds.minLng || lng > bounds.maxLng) {
+        console.warn(`Route corrupted: point [${lat}, ${lng}] outside bounds`, bounds);
+        return true;
+      }
+    }
+    
+    return false;
   }
 }
