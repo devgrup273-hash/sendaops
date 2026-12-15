@@ -8,6 +8,7 @@ import sys
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
+
 def setup_location_service():
     """Create AWS Location Service resources."""
     location = boto3.client('location', region_name='us-east-1')

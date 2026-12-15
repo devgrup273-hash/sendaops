@@ -14,7 +14,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.agent import run_public_tracking_qa, run_route_triage, run_smart_dispatch
-from app.location import calculate_route, parse_coordinates, RouteCalculationError
+from app.location import RouteCalculationError, calculate_route
 from app.store import (
     MovementType,
     add_done_event,
@@ -408,7 +408,7 @@ def get_shipment_route(
     except RouteCalculationError as e:
         raise HTTPException(
             status_code=503,
-            detail=f"Route calculation failed: {str(e)}"
+            detail=f"Route calculation failed: {e!s}"
         ) from e
 
 

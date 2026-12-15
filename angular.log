@@ -1,0 +1,50 @@
+
+> sendaops@0.3.0 start /Users/jdev/directori-worspace/my-stuff-dev/svelte/sendaops
+> ng serve --proxy-config proxy.conf.json
+
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size
+main.js             | main          | 261.34 kB | 
+styles.css          | styles        | 164.52 kB | 
+
+                    | Initial total | 425.85 kB
+
+Application bundle generation complete. [0.865 seconds] - 2026-12-14T22:53:54.549Z
+
+Watch mode enabled. Watching for file changes...
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+4:53:54 PM [vite] (client) Re-optimizing dependencies because lockfile has changed
+  ➜  Local:   http://localhost:4200/
+  ➜  press h + enter to show help
+4:54:29 PM [vite] (client) [console.error] Failed to load route for TR-2071: { headers: { headers: {}, normalizedNames: {}, lazyInit: undefined, lazyUpdate: null }, status: 404, statusText: "Unknown Error", url: "https://sendaops.3-145-211-61.sslip.io/api/shipments/TR-2071/route", ok: false, type: undefined, redirected: false, responseType: "cors", name: "HttpErrorResponse", message: "Http failure response for https://sendaops.3-145-211-61.sslip.io/api/shipments/TR-2071/route: 404 ", error: { detail: "Not Found" } }
+4:54:29 PM [vite] (client) [Unhandled rejection] Error: Invalid LatLng object: (NaN, NaN)
+ > new LatLng ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:1473:10
+ > toLatLng ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:1564:12
+ > NewClass.initialize ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:7790:19
+ > new NewClass ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:302:21
+ > Object.marker ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:8096:10
+ > _MapComponent.renderShipment src/app/map/map.component.ts:571:28
+ > src/app/map/map.component.ts:399:13
+
+4:54:29 PM [vite] (client) [console.error] Failed to load route for CC-1048: { headers: { headers: {}, normalizedNames: {}, lazyInit: undefined, lazyUpdate: null }, status: 404, statusText: "Unknown Error", url: "https://sendaops.3-145-211-61.sslip.io/api/shipments/CC-1048/route", ok: false, type: undefined, redirected: false, responseType: "cors", name: "HttpErrorResponse", message: "Http failure response for https://sendaops.3-145-211-61.sslip.io/api/shipments/CC-1048/route: 404 ", error: { detail: "Not Found" } }
+4:54:29 PM [vite] (client) [console.error] Failed to load route for CC-1042: { headers: { headers: {}, normalizedNames: {}, lazyInit: undefined, lazyUpdate: null }, status: 404, statusText: "Unknown Error", url: "https://sendaops.3-145-211-61.sslip.io/api/shipments/CC-1042/route", ok: false, type: undefined, redirected: false, responseType: "cors", name: "HttpErrorResponse", message: "Http failure response for https://sendaops.3-145-211-61.sslip.io/api/shipments/CC-1042/route: 404 ", error: { detail: "Not Found" } }
+4:54:29 PM [vite] (client) [console.error] Failed to load route for CC-1036: { headers: { headers: {}, normalizedNames: {}, lazyInit: undefined, lazyUpdate: null }, status: 404, statusText: "Unknown Error", url: "https://sendaops.3-145-211-61.sslip.io/api/shipments/CC-1036/route", ok: false, type: undefined, redirected: false, responseType: "cors", name: "HttpErrorResponse", message: "Http failure response for https://sendaops.3-145-211-61.sslip.io/api/shipments/CC-1036/route: 404 ", error: { detail: "Not Found" } }
+4:54:29 PM [vite] (client) [Unhandled rejection] Error: Invalid LatLng object: (NaN, NaN)
+ > new LatLng ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:1473:10
+ > toLatLng ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:1564:12
+ > NewClass.initialize ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:7790:19
+ > new NewClass ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:302:21
+ > Object.marker ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:8096:10
+ > _MapComponent.renderShipment src/app/map/map.component.ts:571:28
+ > src/app/map/map.component.ts:399:13
+
+4:54:30 PM [vite] (client) [Unhandled rejection] Error: Invalid LatLng object: (NaN, NaN)
+ > new LatLng ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:1473:10
+ > toLatLng ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:1564:12
+ > NewClass.initialize ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:7790:19
+ > new NewClass ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:302:21
+ > Object.marker ../../../node_modules/.pnpm/leaflet@1.9.4/node_modules/leaflet/dist/leaflet-src.js:8096:10
+ > _MapComponent.renderShipment src/app/map/map.component.ts:571:28
+ > src/app/map/map.component.ts:399:13
+

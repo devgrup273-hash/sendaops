@@ -23,7 +23,6 @@ def get_location_client() -> Any:
 
 class RouteCalculationError(Exception):
     """Raised when route calculation fails."""
-    pass
 
 
 def calculate_route(
@@ -123,7 +122,7 @@ def calculate_route(
     except Exception as e:
         logger.error(f"Unexpected error calculating route: {e}")
         raise RouteCalculationError(
-            f"Route calculation failed: {str(e)}"
+            f"Route calculation failed: {e!s}"
         ) from e
 
 
