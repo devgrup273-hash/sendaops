@@ -40,10 +40,12 @@ describe('AppComponent', () => {
 
     flushDashboardInit(component.workspaceId);
 
+    expect(component.apiConnected).toBe(true);
     expect(component.lang).toBe('en');
     expect(document.documentElement.lang).toBe('en');
     expect(component.workspaceId).toMatch(/^ws-/);
     expect(component.copy.aiDispatchButton).toBe('Run AI Dispatch');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.demo-pill')?.textContent).toContain('LIVE DEMO API');
   });
 
   it('propagates workspace query parameter in QR and public tracking URLs', () => {

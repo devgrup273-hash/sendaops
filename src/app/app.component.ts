@@ -111,6 +111,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
   readonly workspaceId = getOrCreateWorkspaceId();
   trackingWorkspaceId = '';
+  mapRefreshToken = 0;
   lang: Lang = (window.localStorage.getItem('sendaops_lang') as Lang) === 'es' ? 'es' : 'en';
 
   shipments: Shipment[] = [];
@@ -270,13 +271,16 @@ export class AppComponent implements OnInit, OnDestroy {
   openCorridorsModal(): void {
     this.showCorridors = true;
     this.corridorsLoading = true;
+    this.cdr.detectChanges();
     this.http.get<CorridorInfo[]>(apiUrl('/api/corridors'), { headers: this.headers }).subscribe({
       next: (items) => {
         this.corridors = items;
         this.corridorsLoading = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.corridorsLoading = false;
+        this.cdr.detectChanges();
         this.showToast(this.copy.apiDisconnectedHint);
       },
     });
@@ -316,9 +320,11 @@ export class AppComponent implements OnInit, OnDestroy {
         if (!this.shipments.some((shipment) => shipment.id === this.selectedId)) {
           this.selectedId = this.shipments[0]?.id ?? '';
         }
+        this.cdr.detectChanges();
       },
       error: () => {
         this.apiConnected = false;
+        this.cdr.detectChanges();
         this.showToast(this.copy.apiDisconnectedHint);
       },
     });
@@ -331,6 +337,8 @@ export class AppComponent implements OnInit, OnDestroy {
         this.selectedId = shipments[0]?.id ?? '';
         this.aiDispatchResult = null;
         this.aiTriageResult = null;
+        this.mapRefreshToken += 1;
+        this.cdr.detectChanges();
         this.showToast(this.copy.resetDoneToast);
       },
       error: () => this.showToast(this.copy.apiDisconnectedHint),
@@ -346,13 +354,17 @@ export class AppComponent implements OnInit, OnDestroy {
     this.receiptError = '';
     this.trackingAskResult = null;
     if (this.trackingId) this.loadTrackedShipment();
-    else this.trackedShipment = null;
+    else {
+      this.trackedShipment = null;
+      this.cdr.detectChanges();
+    }
   }
 
   private loadTrackedShipment(): void {
     if (!this.trackingId) return;
     this.trackingLoading = true;
     this.trackingNotFound = false;
+    this.cdr.detectChanges();
     const wsParam = encodeURIComponent(this.activeTrackingWorkspace);
     this.http
       .get<TrackingShipment>(apiUrl(`/api/tracking/${encodeURIComponent(this.trackingId)}?ws=${wsParam}`), {
@@ -363,11 +375,13 @@ export class AppComponent implements OnInit, OnDestroy {
           this.trackedShipment = shipment;
           this.trackingLoading = false;
           this.trackingNotFound = false;
+          this.cdr.detectChanges();
         },
         error: () => {
           this.trackedShipment = null;
           this.trackingLoading = false;
           this.trackingNotFound = true;
+          this.cdr.detectChanges();
         },
       });
   }
@@ -437,8 +451,12 @@ export class AppComponent implements OnInit, OnDestroy {
     try {
       await navigator.clipboard.writeText(this.trackingUrl(id));
       this.copiedId = id;
+      this.cdr.detectChanges();
       this.showToast(this.copy.linkCopied);
-      window.setTimeout(() => (this.copiedId = ''), 1800);
+      window.setTimeout(() => {
+        this.copiedId = '';
+        this.cdr.detectChanges();
+      }, 1800);
     } catch {
       this.showToast(this.copy.viewTracking);
     }
@@ -489,31 +507,22 @@ export class AppComponent implements OnInit, OnDestroy {
 
     this.http.post<Shipment>(apiUrl('/api/shipments'), payload, { headers: this.headers }).subscribe({
       next: (shipment) => {
-        console.log('✅ Shipment created successfully:', shipment);
-        console.log('🔧 Step 1: Setting selectedId');
         this.selectedId = shipment.id;
-        console.log('🔧 Step 2: Clearing aiTriageResult');
         this.aiTriageResult = null;
-        console.log('🔧 Step 3: Resetting form fields');
         this.customer = '';
         this.reference = '';
         this.destination = 'San Salvador';
         this.movementType = 'customer_delivery';
-        console.log('🔧 Step 4: Closing modal');
         this.showCreate = false;
-        console.log('🔧 Step 5: Force change detection');
+        this.createLoading = false;
+        this.mapRefreshToken += 1;
         this.cdr.detectChanges();
-        console.log('🔧 Step 6: Resetting loading flag');
-        this.createLoading = false;
-        console.log('🔧 Step 7: Reloading shipments');
         this.reloadShipments();
-        console.log('🔧 Step 8: Showing toast');
         this.showToast(`${shipment.id} · ${this.copy.shipmentCreatedToast}`);
-        console.log('🔧 Step 9: ALL DONE!');
       },
-      error: (err) => {
-        console.error('🔴 Failed to create shipment:', err);
+      error: () => {
         this.createLoading = false;
+        this.cdr.detectChanges();
         this.showToast(this.copy.apiDisconnectedHint);
       },
     });
@@ -524,6 +533,7 @@ export class AppComponent implements OnInit, OnDestroy {
     if (instruction.length < 5 || this.aiDispatchLoading) return;
     if (preset) this.aiDispatchPrompt = preset;
     this.aiDispatchLoading = true;
+    this.cdr.detectChanges();
     this.http
       .post<AgentDispatchResult>(
         apiUrl('/api/agent/dispatch'),
@@ -538,12 +548,15 @@ export class AppComponent implements OnInit, OnDestroy {
             this.selectedId = result.created.id;
             this.aiTriageResult = null;
             this.aiDispatchPrompt = '';
+            this.mapRefreshToken += 1;
             this.reloadShipments();
           }
+          this.cdr.detectChanges();
           this.showToast(result.summary);
         },
         error: () => {
           this.aiDispatchLoading = false;
+          this.cdr.detectChanges();
           this.showToast(this.copy.apiDisconnectedHint);
         },
       });
@@ -553,6 +566,7 @@ export class AppComponent implements OnInit, OnDestroy {
     if (this.aiTriageLoading) return;
     this.aiTriageLoading = true;
     this.draftCopied = false;
+    this.cdr.detectChanges();
     this.http
       .post<AgentTriageResult>(
         apiUrl('/api/agent/triage'),
@@ -563,9 +577,11 @@ export class AppComponent implements OnInit, OnDestroy {
         next: (result) => {
           this.aiTriageResult = result;
           this.aiTriageLoading = false;
+          this.cdr.detectChanges();
         },
         error: () => {
           this.aiTriageLoading = false;
+          this.cdr.detectChanges();
           this.showToast(this.copy.apiDisconnectedHint);
         },
       });
@@ -576,8 +592,12 @@ export class AppComponent implements OnInit, OnDestroy {
     try {
       await navigator.clipboard.writeText(this.aiTriageResult.customer_update_draft);
       this.draftCopied = true;
+      this.cdr.detectChanges();
       this.showToast(this.copy.draftCopied);
-      window.setTimeout(() => (this.draftCopied = false), 1800);
+      window.setTimeout(() => {
+        this.draftCopied = false;
+        this.cdr.detectChanges();
+      }, 1800);
     } catch {
       this.showToast(this.copy.draftCopied);
     }
@@ -589,6 +609,7 @@ export class AppComponent implements OnInit, OnDestroy {
     if (question.length < 3) return;
     if (quickQuestion) this.trackingQuestion = quickQuestion;
     this.trackingAskLoading = true;
+    this.cdr.detectChanges();
     const wsParam = encodeURIComponent(this.activeTrackingWorkspace);
     this.http
       .post<TrackingAskResult>(
@@ -600,9 +621,11 @@ export class AppComponent implements OnInit, OnDestroy {
         next: (result) => {
           this.trackingAskResult = result;
           this.trackingAskLoading = false;
+          this.cdr.detectChanges();
         },
         error: () => {
           this.trackingAskLoading = false;
+          this.cdr.detectChanges();
           this.showToast(this.copy.apiDisconnectedHint);
         },
       });
@@ -619,6 +642,8 @@ export class AppComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (shipment) => {
           this.aiTriageResult = null;
+          this.mapRefreshToken += 1;
+          this.cdr.detectChanges();
           this.reloadShipments();
           this.showToast(this.statusLabel(shipment.status));
         },
@@ -637,6 +662,8 @@ export class AppComponent implements OnInit, OnDestroy {
       .subscribe({
         next: () => {
           this.aiTriageResult = null;
+          this.mapRefreshToken += 1;
+          this.cdr.detectChanges();
           this.reloadShipments();
           this.showToast(this.statusLabel('Incident'));
         },
@@ -660,8 +687,10 @@ export class AppComponent implements OnInit, OnDestroy {
           this.receiptCodeInput = '';
           this.receiptError = '';
           if (this.activeTrackingWorkspace === this.workspaceId) {
+            this.mapRefreshToken += 1;
             this.reloadShipments();
           }
+          this.cdr.detectChanges();
           this.showToast(this.copy.confirmSuccess);
         },
         error: (error: { status?: number }) => {
@@ -671,6 +700,7 @@ export class AppComponent implements OnInit, OnDestroy {
                 ? 'Ese código no coincide. Revisa el código con despacho.'
                 : 'Confirmation PIN does not match. Check with dispatch.'
               : this.copy.apiDisconnectedHint;
+          this.cdr.detectChanges();
         },
       });
   }

@@ -29,15 +29,15 @@ interface MovementTypeStats {
   template: `
     <div class="analytics-container">
       <div class="analytics-header">
-        <h3>Panel de Análisis</h3>
-        <span class="analytics-badge">En vivo</span>
+        <h3>{{ lang === 'es' ? 'Panel de Análisis' : 'Operations Analytics' }}</h3>
+        <span class="analytics-badge">{{ lang === 'es' ? 'En vivo' : 'Live' }}</span>
       </div>
 
       <div class="analytics-grid">
         <!-- Status Distribution Chart -->
         <div class="chart-card">
           <div class="chart-title">
-            <span>Distribución por Estado</span>
+            <span>{{ lang === 'es' ? 'Distribución por Estado' : 'Status Distribution' }}</span>
             <span class="chart-count">{{ shipments.length }} total</span>
           </div>
           <div class="status-bars">
@@ -62,8 +62,8 @@ interface MovementTypeStats {
         <!-- Movement Type Pie Chart -->
         <div class="chart-card">
           <div class="chart-title">
-            <span>Tipo de Movimiento</span>
-            <span class="chart-count">{{ movementStats.total }} activos</span>
+            <span>{{ lang === 'es' ? 'Tipo de Movimiento' : 'Movement Breakdown' }}</span>
+            <span class="chart-count">{{ movementStats.total }} {{ lang === 'es' ? 'activos' : 'total' }}</span>
           </div>
           <div class="pie-chart-container">
             <svg viewBox="0 0 200 200" class="pie-chart">
@@ -84,11 +84,11 @@ interface MovementTypeStats {
             <div class="pie-legend">
               <div class="legend-item">
                 <span class="legend-dot delivery-dot"></span>
-                <span>Entregas: {{ movementStats.deliveries }}</span>
+                <span>{{ lang === 'es' ? 'Entregas' : 'Deliveries' }}: {{ movementStats.deliveries }}</span>
               </div>
               <div class="legend-item">
                 <span class="legend-dot transfer-dot"></span>
-                <span>Traslados: {{ movementStats.transfers }}</span>
+                <span>{{ lang === 'es' ? 'Traslados' : 'Transfers' }}: {{ movementStats.transfers }}</span>
               </div>
             </div>
           </div>
@@ -97,8 +97,8 @@ interface MovementTypeStats {
         <!-- Recent Activity -->
         <div class="chart-card activity-card">
           <div class="chart-title">
-            <span>Actividad Reciente</span>
-            <span class="chart-count">Últimas 5</span>
+            <span>{{ lang === 'es' ? 'Actividad Reciente' : 'Recent Activity' }}</span>
+            <span class="chart-count">{{ lang === 'es' ? 'Últimas 5' : 'Latest 5' }}</span>
           </div>
           <div class="activity-list">
             @for (activity of recentActivity; track activity.id) {
@@ -118,24 +118,24 @@ interface MovementTypeStats {
         <!-- Performance Metrics -->
         <div class="chart-card metrics-card">
           <div class="chart-title">
-            <span>Métricas de Rendimiento</span>
+            <span>{{ lang === 'es' ? 'Métricas de Rendimiento' : 'Performance Metrics' }}</span>
           </div>
           <div class="metrics-grid">
             <div class="metric-box">
               <div class="metric-box-value">{{ onTimePercentage }}%</div>
-              <div class="metric-box-label">Entregas a tiempo</div>
+              <div class="metric-box-label">{{ lang === 'es' ? 'Entregas a tiempo' : 'On-time rate' }}</div>
             </div>
             <div class="metric-box">
               <div class="metric-box-value">{{ incidentRate }}%</div>
-              <div class="metric-box-label">Tasa de incidentes</div>
+              <div class="metric-box-label">{{ lang === 'es' ? 'Tasa de incidentes' : 'Incident rate' }}</div>
             </div>
             <div class="metric-box">
               <div class="metric-box-value">{{ activeRate }}%</div>
-              <div class="metric-box-label">En movimiento</div>
+              <div class="metric-box-label">{{ lang === 'es' ? 'En movimiento' : 'In motion' }}</div>
             </div>
             <div class="metric-box">
               <div class="metric-box-value">{{ completionRate }}%</div>
-              <div class="metric-box-label">Tasa de finalización</div>
+              <div class="metric-box-label">{{ lang === 'es' ? 'Tasa de finalización' : 'Completion rate' }}</div>
             </div>
           </div>
         </div>
@@ -372,6 +372,7 @@ interface MovementTypeStats {
 })
 export class AnalyticsDashboardComponent implements OnChanges {
   @Input() shipments: Shipment[] = [];
+  @Input() lang: 'en' | 'es' = 'en';
 
   statusDistribution: StatusDistribution[] = [];
   movementStats: MovementTypeStats = { deliveries: 0, transfers: 0, total: 0 };
@@ -384,7 +385,7 @@ export class AnalyticsDashboardComponent implements OnChanges {
   completionRate = 0;
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['shipments'] && this.shipments) {
+    if ((changes['shipments'] || changes['lang']) && this.shipments) {
       this.calculateAnalytics();
     }
   }
@@ -421,10 +422,15 @@ export class AnalyticsDashboardComponent implements OnChanges {
       total: this.shipments.length,
     };
 
-    // Calculate pie chart segments
+    // Calculate pie chart segments safely (avoid 0 / 0 = NaN)
     const circumference = 2 * Math.PI * 80;
-    this.deliveryCircumference = (this.movementStats.deliveries / this.movementStats.total) * circumference;
-    this.transferCircumference = circumference - this.deliveryCircumference;
+    if (this.movementStats.total > 0) {
+      this.deliveryCircumference = (this.movementStats.deliveries / this.movementStats.total) * circumference;
+      this.transferCircumference = circumference - this.deliveryCircumference;
+    } else {
+      this.deliveryCircumference = 0;
+      this.transferCircumference = circumference;
+    }
 
     // Recent activity (last 5 shipments)
     this.recentActivity = this.shipments

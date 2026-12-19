@@ -249,13 +249,13 @@
         </section>
 
         <!-- Interactive Map Section -->
-        <app-map></app-map>
+        <app-map [lang]="lang" [workspaceId]="workspaceId" [refreshToken]="mapRefreshToken"></app-map>
 
         <!-- Analytics Dashboard -->
-        <app-analytics-dashboard [shipments]="shipments"></app-analytics-dashboard>
+        <app-analytics-dashboard [shipments]="shipments" [lang]="lang"></app-analytics-dashboard>
 
         <!-- Predictive AI Panel -->
-        <app-predictive-panel [selectedShipment]="selected || null" [workspaceId]="workspaceId"></app-predictive-panel>
+        <app-predictive-panel [selectedShipment]="selected || null" [workspaceId]="workspaceId" [lang]="lang"></app-predictive-panel>
 
         <section class="ai-dispatch-card" aria-labelledby="ai-dispatch-heading">
           <div class="ai-dispatch-head">

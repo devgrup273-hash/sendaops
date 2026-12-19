@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 
 interface Shipment {
@@ -40,9 +40,9 @@ function apiUrl(path: string): string {
     <div class="predictive-container">
       <div class="predictive-header">
         <div>
-          <span class="ai-badge">🤖 IA PREDICTIVA</span>
-          <h3>Análisis Inteligente de Entregas</h3>
-          <p>Predicción de retrasos y optimización de rutas con AWS Bedrock</p>
+          <span class="ai-badge">{{ lang === 'es' ? '🤖 IA PREDICTIVA' : 'PREDICTIVE AI' }}</span>
+          <h3>{{ lang === 'es' ? 'Análisis Inteligente de Entregas' : 'Predictive Dispatch Intelligence' }}</h3>
+          <p>{{ lang === 'es' ? 'Predicción de retrasos y optimización de rutas con AWS Bedrock' : 'Delay risk forecasting & route consolidation powered by Amazon Bedrock' }}</p>
         </div>
       </div>
 
@@ -54,7 +54,7 @@ function apiUrl(path: string): string {
             (click)="predictDelay()"
             [disabled]="predicting">
             <span class="button-icon">⚡</span>
-            {{ predicting ? 'Analizando...' : 'Predecir Retrasos' }}
+            {{ predicting ? (lang === 'es' ? 'Analizando...' : 'Analyzing...') : (lang === 'es' ? 'Predecir Retrasos' : 'Predict Delay Risk') }}
           </button>
           
           <button 
@@ -63,7 +63,7 @@ function apiUrl(path: string): string {
             (click)="suggestConsolidation()"
             [disabled]="consolidating">
             <span class="button-icon">📦</span>
-            {{ consolidating ? 'Analizando...' : 'Sugerir Consolidación' }}
+            {{ consolidating ? (lang === 'es' ? 'Analizando...' : 'Analyzing...') : (lang === 'es' ? 'Sugerir Consolidación' : 'Suggest Consolidation') }}
           </button>
         </div>
 
@@ -74,7 +74,7 @@ function apiUrl(path: string): string {
                 {{ getRiskLabel(delayResult.prediction.risk_level) }}
               </div>
               <div class="confidence-badge">
-                Confianza: {{ delayResult.prediction.confidence }}
+                {{ lang === 'es' ? 'Confianza:' : 'Confidence:' }} {{ delayResult.prediction.confidence }}
               </div>
             </div>
 
@@ -84,16 +84,16 @@ function apiUrl(path: string): string {
                   <div class="estimate-value">
                     +{{ delayResult.prediction.delay_estimate_minutes }} min
                   </div>
-                  <div class="estimate-label">Retraso estimado</div>
+                  <div class="estimate-label">{{ lang === 'es' ? 'Retraso estimado' : 'Estimated delay' }}</div>
                 } @else {
                   <div class="estimate-value on-time">✓</div>
-                  <div class="estimate-label">A tiempo</div>
+                  <div class="estimate-label">{{ lang === 'es' ? 'A tiempo' : 'On schedule' }}</div>
                 }
               </div>
 
               <div class="prediction-details">
                 <div class="detail-section">
-                  <strong>Factores de riesgo:</strong>
+                  <strong>{{ lang === 'es' ? 'Factores de riesgo:' : 'Risk factors:' }}</strong>
                   <ul>
                     @for (factor of delayResult.prediction.factors; track factor) {
                       <li>{{ factor }}</li>
@@ -102,7 +102,7 @@ function apiUrl(path: string): string {
                 </div>
 
                 <div class="detail-section">
-                  <strong>Recomendaciones:</strong>
+                  <strong>{{ lang === 'es' ? 'Recomendaciones:' : 'Recommendations:' }}</strong>
                   <ul>
                     @for (rec of delayResult.prediction.recommendations; track rec) {
                       <li>{{ rec }}</li>
@@ -112,7 +112,7 @@ function apiUrl(path: string): string {
 
                 @if (delayResult.prediction.explanation) {
                   <div class="explanation">
-                    <strong>Análisis:</strong>
+                    <strong>{{ lang === 'es' ? 'Análisis:' : 'Analysis:' }}</strong>
                     <p>{{ delayResult.prediction.explanation }}</p>
                   </div>
                 }
@@ -121,8 +121,8 @@ function apiUrl(path: string): string {
 
             <div class="prediction-footer">
               <span class="telemetry">
-                Latencia: {{ delayResult.telemetry.latency_ms }}ms · 
-                Costo: \${{ delayResult.telemetry.estimated_cost_usd.toFixed(6) }}
+                {{ lang === 'es' ? 'Latencia:' : 'Latency:' }} {{ delayResult.telemetry.latency_ms }}ms · 
+                {{ lang === 'es' ? 'Costo:' : 'Cost:' }} \${{ delayResult.telemetry.estimated_cost_usd.toFixed(6) }}
               </span>
             </div>
           </div>
@@ -131,7 +131,7 @@ function apiUrl(path: string): string {
         @if (consolidationResult) {
           <div class="consolidation-card">
             <div class="consolidation-header">
-              <h4>💡 Oportunidades de Consolidación</h4>
+              <h4>{{ lang === 'es' ? '💡 Oportunidades de Consolidación' : 'Consolidation Opportunities' }}</h4>
             </div>
 
             @if (consolidationResult.analysis?.consolidations?.length > 0) {
@@ -140,13 +140,13 @@ function apiUrl(path: string): string {
                   <div class="consolidation-item">
                     <div class="consolidation-route">{{ cons.route }}</div>
                     <div class="consolidation-shipments">
-                      Envíos: {{ cons.shipments.join(', ') }}
+                      {{ lang === 'es' ? 'Envíos:' : 'Dispatches:' }} {{ cons.shipments.join(', ') }}
                     </div>
                     <div class="consolidation-strategy">
-                      <strong>Estrategia:</strong> {{ cons.strategy }}
+                      <strong>{{ lang === 'es' ? 'Estrategia:' : 'Strategy:' }}</strong> {{ cons.strategy }}
                     </div>
                     <div class="consolidation-benefit">
-                      <strong>Beneficio:</strong> {{ cons.benefit }}
+                      <strong>{{ lang === 'es' ? 'Beneficio:' : 'Benefit:' }}</strong> {{ cons.benefit }}
                     </div>
                   </div>
                 }
@@ -154,12 +154,12 @@ function apiUrl(path: string): string {
               
               @if (consolidationResult.analysis.estimated_savings) {
                 <div class="savings-badge">
-                  Ahorro estimado: {{ consolidationResult.analysis.estimated_savings }}
+                  {{ lang === 'es' ? 'Ahorro estimado:' : 'Estimated savings:' }} {{ consolidationResult.analysis.estimated_savings }}
                 </div>
               }
             } @else {
               <div class="no-consolidation">
-                No hay oportunidades de consolidación disponibles en este momento.
+                {{ lang === 'es' ? 'No hay oportunidades de consolidación disponibles en este momento.' : 'No consolidation batches needed right now.' }}
               </div>
             }
           </div>
@@ -173,7 +173,7 @@ function apiUrl(path: string): string {
       } @else {
         <div class="no-selection">
           <span class="empty-icon">📊</span>
-          <p>Selecciona un envío para ver predicciones y análisis inteligente</p>
+          <p>{{ lang === 'es' ? 'Selecciona un envío para ver predicciones y análisis inteligente' : 'Select a dispatch to run AI delay & consolidation forecasting' }}</p>
         </div>
       }
     </div>
@@ -514,9 +514,11 @@ function apiUrl(path: string): string {
 })
 export class PredictivePanelComponent {
   private readonly http = inject(HttpClient);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   @Input() selectedShipment: Shipment | null = null;
   @Input() workspaceId = '';
+  @Input() lang: 'en' | 'es' = 'en';
 
   predicting = false;
   consolidating = false;
@@ -525,11 +527,20 @@ export class PredictivePanelComponent {
   error = '';
 
   getRiskLabel(risk: string): string {
+    if (this.lang === 'es') {
+      const labels: { [key: string]: string } = {
+        'low': 'Riesgo Bajo',
+        'medium': 'Riesgo Medio',
+        'high': 'Riesgo Alto',
+        'unknown': 'Desconocido'
+      };
+      return labels[risk] || risk;
+    }
     const labels: { [key: string]: string } = {
-      'low': 'Riesgo Bajo',
-      'medium': 'Riesgo Medio',
-      'high': 'Riesgo Alto',
-      'unknown': 'Desconocido'
+      'low': 'Low Risk',
+      'medium': 'Medium Risk',
+      'high': 'High Risk',
+      'unknown': 'Unknown'
     };
     return labels[risk] || risk;
   }
@@ -540,11 +551,12 @@ export class PredictivePanelComponent {
     this.predicting = true;
     this.error = '';
     this.delayResult = null;
+    this.cdr.detectChanges();
 
     const headers = new HttpHeaders({ 'X-Workspace-Id': this.workspaceId });
     const payload = {
       shipmentId: this.selectedShipment.id,
-      lang: 'es'
+      lang: this.lang
     };
 
     this.http.post<DelayPredictionResult>(apiUrl('/api/predict/delay'), payload, { headers })
@@ -552,10 +564,12 @@ export class PredictivePanelComponent {
         next: (result) => {
           this.delayResult = result;
           this.predicting = false;
+          this.cdr.detectChanges();
         },
         error: (err) => {
-          this.error = 'Error al predecir retrasos: ' + (err.error?.detail || err.message);
+          this.error = (this.lang === 'es' ? 'Error al predecir retrasos: ' : 'Delay forecast error: ') + (err.error?.detail || err.message);
           this.predicting = false;
+          this.cdr.detectChanges();
         }
       });
   }
@@ -566,19 +580,22 @@ export class PredictivePanelComponent {
     this.consolidating = true;
     this.error = '';
     this.consolidationResult = null;
+    this.cdr.detectChanges();
 
     const headers = new HttpHeaders({ 'X-Workspace-Id': this.workspaceId });
-    const payload = { lang: 'es' };
+    const payload = { lang: this.lang };
 
     this.http.post<any>(apiUrl('/api/predict/consolidate'), payload, { headers })
       .subscribe({
         next: (result) => {
           this.consolidationResult = result;
           this.consolidating = false;
+          this.cdr.detectChanges();
         },
         error: (err) => {
-          this.error = 'Error al sugerir consolidación: ' + (err.error?.detail || err.message);
+          this.error = (this.lang === 'es' ? 'Error al sugerir consolidación: ' : 'Consolidation error: ') + (err.error?.detail || err.message);
           this.consolidating = false;
+          this.cdr.detectChanges();
         }
       });
   }

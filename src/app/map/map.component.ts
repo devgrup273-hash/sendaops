@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
@@ -49,26 +49,26 @@ function apiUrl(path: string): string {
   template: `
     <div class="map-container">
       <div class="map-header">
-        <h3>{{ title }}</h3>
+        <h3>{{ lang === 'es' ? 'Mapa de Envíos en Tiempo Real' : 'Live Route & Dispatch Map' }}</h3>
         <div class="header-controls">
           <!-- Filters (INLINE en header) -->
           <div class="filters-inline">
             <label class="filter-chip" [class.active]="filters.inTransit">
               <input type="checkbox" [(ngModel)]="filters.inTransit" (change)="applyFilters()">
               <i class="fas fa-truck"></i>
-              <span>Tránsito ({{ getFilterCount('In Transit') }})</span>
+              <span>{{ lang === 'es' ? 'Tránsito' : 'In Transit' }} ({{ getFilterCount('In Transit') }})</span>
             </label>
             
             <label class="filter-chip" [class.active]="filters.outForDelivery">
               <input type="checkbox" [(ngModel)]="filters.outForDelivery" (change)="applyFilters()">
               <i class="fas fa-shipping-fast"></i>
-              <span>Reparto ({{ getFilterCount('Out for Delivery') }})</span>
+              <span>{{ lang === 'es' ? 'Reparto' : 'Out for Delivery' }} ({{ getFilterCount('Out for Delivery') }})</span>
             </label>
             
             <label class="filter-chip" [class.active]="filters.incidents">
               <input type="checkbox" [(ngModel)]="filters.incidents" (change)="applyFilters()">
               <i class="fas fa-exclamation-triangle"></i>
-              <span>Incidentes ({{ getFilterCount('Incident') }})</span>
+              <span>{{ lang === 'es' ? 'Incidentes' : 'Incidents' }} ({{ getFilterCount('Incident') }})</span>
             </label>
             
             <button 
@@ -88,7 +88,8 @@ function apiUrl(path: string): string {
               class="style-btn" 
               [class.active]="mapStyle === 'streets'"
               (click)="changeMapStyle('streets')"
-              title="Vista de calles">
+              data-testid="map-style-streets"
+              [title]="lang === 'es' ? 'Vista de calles' : 'Street view'">
               <i class="fas fa-map"></i>
             </button>
             <button 
@@ -96,7 +97,8 @@ function apiUrl(path: string): string {
               class="style-btn" 
               [class.active]="mapStyle === 'satellite'"
               (click)="changeMapStyle('satellite')"
-              title="Vista satelital">
+              data-testid="map-style-satellite"
+              [title]="lang === 'es' ? 'Vista satelital' : 'Satellite view'">
               <i class="fas fa-satellite"></i>
             </button>
           </div>
@@ -107,7 +109,7 @@ function apiUrl(path: string): string {
               <polyline points="1 20 1 14 7 14"></polyline>
               <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
             </svg>
-            {{ loading ? 'Cargando...' : 'Actualizar' }}
+            {{ loading ? (lang === 'es' ? 'Cargando...' : 'Loading...') : (lang === 'es' ? 'Actualizar' : 'Refresh') }}
           </button>
         </div>
       </div>
@@ -120,32 +122,32 @@ function apiUrl(path: string): string {
           <div class="metric-compact">
             <i class="fas fa-truck"></i>
             <span class="metric-value">{{ metrics.activeVehicles }}</span>
-            <span class="metric-label">activos</span>
+            <span class="metric-label">{{ lang === 'es' ? 'activos' : 'active' }}</span>
           </div>
           
           <div class="metric-compact">
             <i class="fas fa-route"></i>
             <span class="metric-value">{{ metrics.totalDistance }} km</span>
-            <span class="metric-label">total</span>
+            <span class="metric-label">{{ lang === 'es' ? 'total' : 'routed' }}</span>
           </div>
           
           <div class="metric-compact">
             <i class="fas fa-box-open"></i>
             <span class="metric-value">{{ metrics.deliveredToday }}</span>
-            <span class="metric-label">entregadas</span>
+            <span class="metric-label">{{ lang === 'es' ? 'entregadas' : 'delivered' }}</span>
           </div>
           
           <div class="metric-compact">
             <i class="fas fa-clock"></i>
             <span class="metric-value">{{ metrics.avgDeliveryTime }} min</span>
-            <span class="metric-label">promedio</span>
+            <span class="metric-label">{{ lang === 'es' ? 'promedio' : 'avg eta' }}</span>
           </div>
         </div>
       </div>
       
-      @if (activeShipments === 0) {
+      @if (activeShipments === 0 && !loading) {
         <div class="map-empty">
-          <p>No hay envíos en tránsito en este momento</p>
+          <p>{{ lang === 'es' ? 'No hay envíos en tránsito en este momento' : 'No active dispatches in transit right now' }}</p>
         </div>
       }
     </div>
@@ -661,18 +663,23 @@ function apiUrl(path: string): string {
     }
   `]
 })
-export class MapComponent implements OnInit, OnDestroy {
+export class MapComponent implements OnInit, OnChanges, OnDestroy {
   private readonly http = inject(HttpClient);
+  private readonly cdr = inject(ChangeDetectorRef);
   private map: L.Map | null = null;
-  private markers: L.Marker[] = [];
+  private markers: L.Layer[] = [];
 
-  title = 'Mapa de Envíos en Tiempo Real';
+  @Input() lang: 'en' | 'es' = 'en';
+  @Input() workspaceId = 'default-demo';
+  @Input() refreshToken = 0;
+
   loading = false;
   activeShipments = 0;
-  workspaceId = '';
 
   ngOnInit(): void {
-    this.workspaceId = window.localStorage.getItem('sendaops_workspace_id') || 'default-demo';
+    if (!this.workspaceId) {
+      this.workspaceId = window.localStorage.getItem('sendaops_workspace_id') || 'default-demo';
+    }
     
     // Fix Leaflet icon paths
     L.Icon.Default.prototype.options.iconUrl = 'assets/leaflet/marker-icon.png';
@@ -681,6 +688,12 @@ export class MapComponent implements OnInit, OnDestroy {
     
     this.initializeMap();
     this.loadMapData();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['refreshToken'] && !changes['refreshToken'].firstChange && this.map) {
+      this.loadMapData();
+    }
   }
 
   ngOnDestroy(): void {
@@ -710,16 +723,18 @@ export class MapComponent implements OnInit, OnDestroy {
     if (!this.map) return;
 
     this.loading = true;
+    this.cdr.detectChanges();
     const headers = new HttpHeaders({ 'X-Workspace-Id': this.workspaceId });
 
     this.http.get<MapData>(apiUrl('/api/map/data'), { headers }).subscribe({
       next: (data) => {
         this.renderMapData(data);
         this.loading = false;
+        this.cdr.detectChanges();
       },
       error: () => {
         this.loading = false;
-        console.error('Failed to load map data');
+        this.cdr.detectChanges();
       },
     });
   }
@@ -733,7 +748,7 @@ export class MapComponent implements OnInit, OnDestroy {
 
     this.activeShipments = data.shipments.length;
 
-    // Calculate metrics
+    // Initial metrics before routes hydrate
     this.calculateMetrics(data.shipments);
 
     // Create custom icons
@@ -751,17 +766,18 @@ export class MapComponent implements OnInit, OnDestroy {
       iconAnchor: [9, 9],
     });
 
-    // Load ALL routes first, THEN store in allShipments
+    // Load ALL routes first, THEN store in allShipments and update metrics
     Promise.all(
       data.shipments.map(shipment => this.loadShipmentRoute(shipment))
     ).then(shipmentsWithRoutes => {
-      console.log('✅ All routes loaded, storing in allShipments');
-      this.allShipments = shipmentsWithRoutes; // Store AFTER routes are loaded
-      
-      // Now render each shipment
+      if (!this.map) return;
+      this.allShipments = shipmentsWithRoutes;
+      this.calculateMetrics(shipmentsWithRoutes);
+
       shipmentsWithRoutes.forEach(shipment => {
         this.renderShipment(shipment, originIcon, destinationIcon);
       });
+      this.cdr.detectChanges();
     });
 
     // Add city labels
@@ -1308,37 +1324,33 @@ export class MapComponent implements OnInit, OnDestroy {
     this.heatmapLayer.addTo(this.map!);
   }
 
-  // Validate route is not corrupted (doesn't go too far from origin/dest)
   private isRouteOutOfBounds(
     polyline: [number, number][],
     origin: CityCoords,
     destination: CityCoords
   ): boolean {
-    // Calculate bounding box with 50% margin
     const minLat = Math.min(origin.lat, destination.lat);
     const maxLat = Math.max(origin.lat, destination.lat);
     const minLng = Math.min(origin.lng, destination.lng);
     const maxLng = Math.max(origin.lng, destination.lng);
-    
-    const latMargin = (maxLat - minLat) * 0.5;
-    const lngMargin = (maxLng - minLng) * 0.5;
-    
+
+    const latMargin = Math.max((maxLat - minLat) * 0.5, 0.15);
+    const lngMargin = Math.max((maxLng - minLng) * 0.5, 0.15);
+
     const bounds = {
       minLat: minLat - latMargin,
       maxLat: maxLat + latMargin,
       minLng: minLng - lngMargin,
       maxLng: maxLng + lngMargin,
     };
-    
-    // Check if any point goes outside bounds
+
     for (const [lat, lng] of polyline) {
       if (lat < bounds.minLat || lat > bounds.maxLat ||
           lng < bounds.minLng || lng > bounds.maxLng) {
-        console.warn(`Route corrupted: point [${lat}, ${lng}] outside bounds`, bounds);
         return true;
       }
     }
-    
+
     return false;
   }
 }
