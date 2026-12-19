@@ -26,7 +26,9 @@
     "test": "ng test --watch=false",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:e2e:report": "playwright show-report"
+    "test:e2e:report": "playwright show-report",
+    "demo:video": "RECORD_VIDEO=true playwright test demo-video.spec.ts --headed",
+    "demo:video:slow": "RECORD_VIDEO=true playwright test demo-video.spec.ts --headed --slowMo=500"
   },
   "dependencies": {
     "@angular/common": "^22.3.0",
