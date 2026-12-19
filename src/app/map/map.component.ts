@@ -693,6 +693,8 @@ export class MapComponent implements OnInit, OnChanges, OnDestroy {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['refreshToken'] && !changes['refreshToken'].firstChange && this.map) {
       this.loadMapData();
+    } else if (changes['lang'] && !changes['lang'].firstChange && this.map && this.allShipments.length > 0) {
+      this.applyFilters();
     }
   }
 
@@ -831,8 +833,9 @@ export class MapComponent implements OnInit, OnChanges, OnDestroy {
     if (!this.map) return;
 
     // Origin marker
+    const originLabel = this.lang === 'es' ? 'Origen' : 'Origin';
     const originMarker = L.marker([shipment.origin.lat, shipment.origin.lng], { icon: originIcon })
-      .bindPopup(`<div class="shipment-popup"><strong>Origen:</strong> ${shipment.origin.name}</div>`)
+      .bindPopup(`<div class="shipment-popup"><strong>${originLabel}:</strong> ${shipment.origin.name}</div>`)
       .addTo(this.map!);
     this.markers.push(originMarker);
 
@@ -971,12 +974,14 @@ export class MapComponent implements OnInit, OnChanges, OnDestroy {
         iconAnchor: [16, 16],
       });
 
+      const truckHeading = this.lang === 'es' ? 'En camino' : 'On route';
+      const truckDone = this.lang === 'es' ? 'completado' : 'complete';
       const truckMarker = L.marker([truckLat, truckLng], { icon: truckIcon })
         .bindPopup(`
           <div style="text-align:center;min-width:150px;">
-            <strong style="color:#3b82f6;"><i class="fas fa-truck"></i> En camino</strong><br/>
+            <strong style="color:#3b82f6;"><i class="fas fa-truck"></i> ${truckHeading}</strong><br/>
             <span style="font-size:11px;color:#6b7280;">${shipment.id}</span><br/>
-            <span style="font-size:12px;margin-top:4px;display:block;">${progress}% completado</span>
+            <span style="font-size:12px;margin-top:4px;display:block;">${progress}% ${truckDone}</span>
             ${shipment.route ? `<span style="font-size:11px;color:#10b981;display:block;margin-top:2px;">
               <i class="fas fa-route"></i> ${shipment.route.distance_km} km
             </span>` : ''}
@@ -989,6 +994,7 @@ export class MapComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private createPopupContent(shipment: ShipmentMarker): string {
+    const es = this.lang === 'es';
     const statusClass = shipment.status === 'In Transit'
       ? 'status-in-transit'
       : shipment.status === 'Out for Delivery'
@@ -997,16 +1003,18 @@ export class MapComponent implements OnInit, OnChanges, OnDestroy {
         ? 'status-preparing'
         : 'status-incident';
 
-    const statusLabel = shipment.status === 'In Transit'
-      ? 'En tránsito'
-      : shipment.status === 'Out for Delivery'
-        ? 'En reparto'
-        : shipment.status === 'Preparing'
-        ? 'Preparando'
-        : 'Incidencia';
+    const statusLabel = es
+      ? shipment.status === 'In Transit'
+        ? 'En tránsito'
+        : shipment.status === 'Out for Delivery'
+          ? 'En reparto'
+          : shipment.status === 'Preparing'
+            ? 'Preparando'
+            : 'Incidencia'
+      : shipment.status;
 
     // Calculate time remaining and progress
-    const { remaining, progress, totalMinutes } = this.calculateProgress(shipment.eta, shipment.status);
+    const { remaining, progress } = this.calculateProgress(shipment.eta, shipment.status);
 
     // Route info section with real data from AWS Location Service
     const routeInfoSection = shipment.route ? `
@@ -1022,7 +1030,7 @@ export class MapComponent implements OnInit, OnChanges, OnDestroy {
       ">
         <div style="text-align:center;">
           <div style="font-size:11px;color:#1e40af;margin-bottom:2px;">
-            <i class="fas fa-route"></i> Distancia
+            <i class="fas fa-route"></i> ${es ? 'Distancia' : 'Distance'}
           </div>
           <div style="font-size:14px;font-weight:700;color:#1e3a8a;">
             ${shipment.route.distance_km} km
@@ -1030,7 +1038,7 @@ export class MapComponent implements OnInit, OnChanges, OnDestroy {
         </div>
         <div style="text-align:center;">
           <div style="font-size:11px;color:#1e40af;margin-bottom:2px;">
-            <i class="far fa-clock"></i> Duración
+            <i class="far fa-clock"></i> ${es ? 'Duración' : 'Duration'}
           </div>
           <div style="font-size:14px;font-weight:700;color:#1e3a8a;">
             ${Math.round(shipment.route.duration_min)} min
@@ -1043,14 +1051,14 @@ export class MapComponent implements OnInit, OnChanges, OnDestroy {
         color:#6b7280;
         text-align:center;
       ">
-        <i class="fas fa-map-marked-alt"></i> Ruta real calculada con AWS Location Service
+        <i class="fas fa-map-marked-alt"></i> ${es ? 'Ruta real calculada con AWS Location Service' : 'Road route calculated via AWS Location Service'}
       </div>
     ` : '';
 
     const progressSection = (shipment.status === 'In Transit' || shipment.status === 'Out for Delivery') ? `
       <div class="progress-section">
         <div class="progress-label">
-          <span>Progreso del viaje</span>
+          <span>${es ? 'Progreso del viaje' : 'Trip progress'}</span>
           <span><strong>${progress}%</strong></span>
         </div>
         <div class="progress-bar">
@@ -1058,7 +1066,7 @@ export class MapComponent implements OnInit, OnChanges, OnDestroy {
         </div>
         <div class="time-remaining">
           <i class="far fa-clock"></i>
-          <span><strong>${remaining}</strong> restante${shipment.route ? ` • ${Math.round(shipment.route.duration_min)} min total` : ''}</span>
+          <span><strong>${remaining}</strong> ${es ? 'restante' : 'window'}${shipment.route ? ` • ${Math.round(shipment.route.duration_min)} min ${es ? 'total' : 'drive'}` : ''}</span>
         </div>
       </div>
     ` : '';
@@ -1068,20 +1076,20 @@ export class MapComponent implements OnInit, OnChanges, OnDestroy {
         <h4><i class="fas fa-truck"></i> ${shipment.recipient}</h4>
         <span class="popup-id">ID: ${shipment.id}</span>
         <div class="popup-row">
-          <span class="popup-label"><i class="fas fa-box"></i> Referencia:</span>
+          <span class="popup-label"><i class="fas fa-box"></i> ${es ? 'Referencia' : 'Reference'}:</span>
           <span class="popup-value">${shipment.reference}</span>
         </div>
         <div class="popup-row">
-          <span class="popup-label"><i class="fas fa-map-marker-alt"></i> Origen:</span>
+          <span class="popup-label"><i class="fas fa-map-marker-alt"></i> ${es ? 'Origen' : 'Origin'}:</span>
           <span class="popup-value">${shipment.origin.name}</span>
         </div>
         <div class="popup-row">
-          <span class="popup-label"><i class="fas fa-location-dot"></i> Destino:</span>
+          <span class="popup-label"><i class="fas fa-location-dot"></i> ${es ? 'Destino' : 'Destination'}:</span>
           <span class="popup-value">${shipment.destination.name}</span>
         </div>
         ${routeInfoSection}
         <div class="popup-row" style="margin-top:10px;">
-          <span class="popup-label"><i class="far fa-clock"></i> Llegada estimada:</span>
+          <span class="popup-label"><i class="far fa-clock"></i> ${es ? 'Llegada estimada' : 'Estimated ETA'}:</span>
           <span class="popup-value">${this.formatTime(shipment.eta)}</span>
         </div>
         <div class="status-badge ${statusClass}">${statusLabel}</div>
@@ -1120,7 +1128,7 @@ export class MapComponent implements OnInit, OnChanges, OnDestroy {
     // Format remaining time
     let remaining = '';
     if (diffMinutes < 1) {
-      remaining = 'Llegando ahora';
+      remaining = this.lang === 'es' ? 'Llegando ahora' : 'Arriving now';
     } else if (diffMinutes < 60) {
       remaining = `${diffMinutes} min`;
     } else {
