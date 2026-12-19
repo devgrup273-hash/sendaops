@@ -14,7 +14,7 @@ SendaOps is a **B2B & retail logistics operations console** featuring real-time 
 <table>
 <tr>
 <td><strong>🌐 Frontend</strong></td>
-<td><a href="https://sendaops-vfyf29.amplify.app">https://sendaops-vfyf29.amplify.app</a></td>
+<td><a href="https://sendaops.amplify.app">https://sendaops.amplify.app</a></td>
 </tr>
 <tr>
 <td><strong>⚡ Backend API</strong></td>
@@ -203,7 +203,7 @@ flowchart TD
 ## 🚀 Quick Start
 
 ### Try the Live Demo
-1. Visit: https://sendaops-vfyf29.amplify.app
+1. Visit: https://sendaops.amplify.app
 2. Click **"+ New dispatch"** button
 3. Fill in:
    - Recipient: `Sucursal Santa Ana`
@@ -410,6 +410,6 @@ MIT License - See [LICENSE](LICENSE) file for details
 
 **Built with ❤️ for AWS Bedrock Hackathon 2024**
 
-[Live Demo](https://sendaops-vfyf29.amplify.app) • [Documentation](E2E-TESTING.md) • [API Docs](https://sendaops.3-145-211-61.sslip.io/docs)
+[Live Demo](https://sendaops.amplify.app) • [Documentation](E2E-TESTING.md) • [API Docs](https://sendaops.3-145-211-61.sslip.io/docs)
 
 </div>

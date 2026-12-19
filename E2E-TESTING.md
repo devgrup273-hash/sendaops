@@ -67,7 +67,7 @@ pnpm exec playwright test e2e/sendaops-demo.spec.ts
 
 La configuración está en `playwright.config.ts`:
 
-- **Base URL**: `https://sendaops-vfyf29.amplify.app` (producción en AWS Amplify)
+- **Base URL**: `https://sendaops.amplify.app` (producción en AWS Amplify)
 - **Workers**: 1 (secuencial para evitar conflictos)
 - **Retries**: 2 en CI, 0 en local
 - **Screenshots**: Solo en fallo

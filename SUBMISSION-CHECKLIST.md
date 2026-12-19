@@ -9,7 +9,7 @@
 ## ✅ COMPLETED
 
 - [x] **App Deployed on AWS Amplify Gen 3**
-  - URL: https://sendaops-vfyf29.amplify.app
+  - URL: https://sendaops.amplify.app
   - Status: ✅ Working, public, Free Tier
   - Features: All functional (map, analytics, AI dispatcher, predictive AI)
 
@@ -119,7 +119,7 @@
 #### Required Information:
 - [ ] Project Name: **SendaOps**
 - [ ] Category: **Commercial Potential** (#workplace-efficiency)
-- [ ] Live Demo URL: https://sendaops-vfyf29.amplify.app
+- [ ] Live Demo URL: https://sendaops.amplify.app
 - [ ] GitHub URL: https://github.com/devgrup273-hash/sendaops
 - [ ] Demo Video URL: [From step 1]
 - [ ] Article URL: [From step 2]
@@ -139,7 +139,7 @@
 
 ### Official Requirements:
 - [x] **Built with AWS Agent Toolkit** → Kiro (Amplify-compatible)
-- [x] **Deployed on AWS Amplify Gen 3** → https://sendaops-vfyf29.amplify.app
+- [x] **Deployed on AWS Amplify Gen 3** → https://sendaops.amplify.app
 - [x] **Public GitHub Repository** → https://github.com/devgrup273-hash/sendaops
 - [ ] **Demo Video (< 3 minutes)** → Pending (step 1)
 - [ ] **Article (500+ words) on builder.aws.com** → Written (step 2)
@@ -168,7 +168,7 @@
 Your submission will be strong if you can answer YES to all:
 
 - [ ] **Does the app work right now?**  
-  Test: https://sendaops-vfyf29.amplify.app
+  Test: https://sendaops.amplify.app
 
 - [ ] **Can judges see the core features in < 3 minutes?**  
   Test: Watch your demo video
