@@ -8,6 +8,8 @@ import { MapComponent } from './map/map.component';
 import { AnalyticsDashboardComponent } from './analytics/analytics-dashboard.component';
 import { PredictivePanelComponent } from './predictive/predictive-panel.component';
 
+// Force Amplify rebuild - Dec 19 2026 06:35 UTC
+
 type MovementType = 'customer_delivery' | 'branch_transfer';
 type MovementFilter = 'all' | 'customer_delivery' | 'branch_transfer';
 type StatusFilter = 'all' | CanonicalStatus;
