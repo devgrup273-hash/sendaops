@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hmac
 import io
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Literal
@@ -46,7 +47,14 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-allowed_origins = ["*"]  # Allow all origins for hackathon demo (use env var SENDAOPS_ALLOWED_ORIGINS for production)
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "SENDAOPS_ALLOWED_ORIGINS",
+        "http://localhost:4200,http://127.0.0.1:4200,https://sendaops.amplify.app,https://sendaops-vfyf29.amplify.app",
+    ).split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,

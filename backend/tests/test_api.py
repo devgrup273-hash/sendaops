@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from app import main, store
+from app.location import RouteCalculationError
 from fastapi.testclient import TestClient
 
 
@@ -232,3 +233,92 @@ def test_concurrent_workspace_seeding_does_not_fail(client: TestClient) -> None:
         responses = list(pool.map(lambda _: client.get("/api/shipments", headers=headers), range(4)))
     assert all(res.status_code == 200 for res in responses)
     assert all(len(res.json()) == 5 for res in responses)
+
+
+def test_map_data_and_shipment_route_endpoints(client: TestClient) -> None:
+    headers = {"X-Workspace-Id": "map-route-test-01"}
+
+    map_res = client.get("/api/map/data", headers=headers)
+    assert map_res.status_code == 200
+    map_body = map_res.json()
+    assert len(map_body["cities"]) == 6
+    assert any(item["id"] == "CC-1048" for item in map_body["shipments"])
+
+    fake_route = {
+        "distance_km": 10.2,
+        "duration_min": 18.5,
+        "polyline": [[13.6769, -89.2797], [13.6929, -89.2182]],
+        "bounds": [[13.6769, -89.2797], [13.6929, -89.2182]],
+        "geometry_points": 2,
+    }
+    with patch("app.main.calculate_route", return_value=fake_route):
+        route_res = client.get("/api/shipments/CC-1048/route", headers=headers)
+    assert route_res.status_code == 200
+    assert route_res.json()["route"]["distance_km"] == 10.2
+    assert route_res.json()["provider"] == "AWS Location Service (HERE)"
+
+    with patch("app.main.calculate_route", side_effect=RouteCalculationError("Calculator unavailable")):
+        err_res = client.get("/api/shipments/CC-1048/route", headers=headers)
+    assert err_res.status_code == 503
+
+
+def test_predictive_delay_and_consolidation_endpoints(client: TestClient) -> None:
+    headers = {"X-Workspace-Id": "predict-test-01"}
+    fake_delay = {
+        "stopReason": "end_turn",
+        "usage": {"inputTokens": 210, "outputTokens": 75},
+        "output": {
+            "message": {
+                "role": "assistant",
+                "content": [
+                    {
+                        "text": '{"risk_level":"low","delay_estimate_minutes":0,"confidence":"high","factors":["Clear corridor"],"recommendations":["Proceed normally"],"explanation":"On track."}'
+                    }
+                ],
+            }
+        },
+    }
+    with patch("app.predictive.get_bedrock_client") as mock_bedrock:
+        mock_bedrock.return_value.converse.return_value = fake_delay
+        delay_res = client.post("/api/predict/delay", headers=headers, json={"shipmentId": "CC-1048", "lang": "en"})
+    assert delay_res.status_code == 200
+    assert delay_res.json()["prediction"]["risk_level"] == "low"
+    assert delay_res.json()["telemetry"]["estimated_cost_usd"] > 0
+
+    # Initially no two "Preparing" shipments share origin+destination -> empty recommendation
+    empty_cons = client.post("/api/predict/consolidate", headers=headers, json={"lang": "en"})
+    assert empty_cons.status_code == 200
+    assert empty_cons.json()["opportunities"] == []
+
+    # Create two "Preparing" shipments on the same corridor and verify consolidation call
+    for ref in ("ORD-901", "ORD-902"):
+        client.post(
+            "/api/shipments",
+            headers=headers,
+            json={
+                "movementType": "customer_delivery",
+                "recipient": f"Clinic {ref}",
+                "reference": ref,
+                "origin": "Santa Tecla",
+                "destination": "San Salvador",
+            },
+        )
+    fake_cons = {
+        "stopReason": "end_turn",
+        "usage": {"inputTokens": 180, "outputTokens": 65},
+        "output": {
+            "message": {
+                "role": "assistant",
+                "content": [
+                    {
+                        "text": '{"consolidations":[{"route":"Santa Tecla → San Salvador","shipments":["SD-1","SD-2"],"strategy":"Combine van","benefit":"Save 25% fuel"}],"priority_order":["Santa Tecla → San Salvador"],"estimated_savings":"25%"}'
+                    }
+                ],
+            }
+        },
+    }
+    with patch("app.predictive.get_bedrock_client") as mock_bedrock:
+        mock_bedrock.return_value.converse.return_value = fake_cons
+        cons_res = client.post("/api/predict/consolidate", headers=headers, json={"lang": "en"})
+    assert cons_res.status_code == 200
+    assert len(cons_res.json()["analysis"]["consolidations"]) == 1

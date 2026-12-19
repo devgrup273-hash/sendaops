@@ -9,3 +9,6 @@ __pycache__/
 .pytest_cache/
 backend/data/*.sqlite3*
 private/
+playwright-report/
+test-results/
+*.log
