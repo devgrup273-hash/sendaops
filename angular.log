@@ -128,4 +128,3 @@ NOTE: Raw file sizes do not reflect development server per-request transformatio
  > _MapComponent.renderShipment src/app/map/map.component.ts:791:28
  > src/app/map/map.component.ts:666:13
 
- ELIFECYCLE  Command failed.
