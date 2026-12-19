@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: [['html'], ['list']],
   
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'https://sendaops-vfyf29.amplify.app',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'https://sendaops.amplify.app',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',

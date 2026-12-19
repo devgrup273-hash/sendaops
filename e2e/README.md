@@ -1,97 +1,22 @@
 # SendaOps E2E Tests (Playwright)
 
-Pruebas end-to-end automatizadas para SendaOps usando Playwright.
+Automated Playwright suite validating SendaOps against the live AWS Amplify Gen 3 frontend (`https://sendaops.amplify.app`) and FastAPI + Bedrock + AWS Location Service backend.
 
-## 🔗 URLs de Producción
+## Specs Included
 
-- **Frontend**: https://sendaops.amplify.app
-- **Backend API**: https://sendaops.3-145-211-61.sslip.io/api/health
-- **GitHub Actions**: https://github.com/devgrup273-hash/sendaops/actions
+- **`e2e/sendaops-demo.spec.ts`:** Core 7-test production smoke suite (dashboard metrics, AWS Location Service map & markers, analytics, predictive AI panel, manual dispatch creation, Bedrock Tool Use smart dispatch, EN/ES language toggle).
+- **`e2e/demo-video.spec.ts`:** End-to-end 1280×720 HD live workflow + Bedrock Guardrail PIN-protection test and demo video capture.
 
-## 📋 Pruebas Incluidas
+## Run E2E Suite
 
-### Frontend Tests (`frontend.spec.ts`)
-- ✅ Homepage load
-- ✅ Navigation present
-- ✅ Language toggle (EN/ES)
-
-### API Tests (`api.spec.ts`)
-- ✅ Health check
-- ✅ Corridors endpoint
-- ✅ AI Dispatch (Bedrock integration)
-- ✅ Shipments list
-- ✅ QR code generation
-- ✅ Tracking assistant
-- ✅ Guardrail security (PIN leak protection)
-
-## 🚀 Ejecutar Pruebas
-
-### Instalar dependencias
 ```bash
 pnpm install
 pnpm exec playwright install chromium
-```
-
-### Correr todas las pruebas
-```bash
 pnpm test:e2e
 ```
 
-### Correr con UI interactiva
+Target a custom URL (e.g., local dev or staging):
+
 ```bash
-pnpm test:e2e:ui
+PLAYWRIGHT_BASE_URL=http://localhost:4200 pnpm test:e2e
 ```
-
-### Ver reporte de resultados
-```bash
-pnpm test:e2e:report
-```
-
-### Correr solo tests de frontend
-```bash
-pnpm exec playwright test frontend.spec.ts
-```
-
-### Correr solo tests de API
-```bash
-pnpm exec playwright test api.spec.ts
-```
-
-## 📊 Reporte
-
-Después de ejecutar las pruebas, se genera un reporte HTML en:
-```
-playwright-report/index.html
-```
-
-## 🔍 Debug
-
-Para debuggear pruebas con breakpoints:
-```bash
-pnpm exec playwright test --debug
-```
-
-Para ver screenshots y traces:
-```bash
-pnpm test:e2e:report
-```
-
-## 🧪 Cobertura de Pruebas
-
-| Feature | Probado |
-|---------|---------|
-| Frontend load | ✅ |
-| API health | ✅ |
-| Corridors API | ✅ |
-| AI Dispatch (Bedrock) | ✅ |
-| Shipments list | ✅ |
-| QR generation | ✅ |
-| Tracking assistant | ✅ |
-| Guardrail security | ✅ |
-
-## 📝 Notas
-
-- Las pruebas usan un workspace aislado: `playwright-test`
-- Las pruebas de API no requieren el frontend corriendo
-- Los tests de Bedrock pueden tardar ~4 segundos cada uno
-- Todos los tests usan la URL de producción

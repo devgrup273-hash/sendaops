@@ -11,4 +11,5 @@ backend/data/*.sqlite3*
 private/
 playwright-report/
 test-results/
+e2e/screenshots/
 *.log
