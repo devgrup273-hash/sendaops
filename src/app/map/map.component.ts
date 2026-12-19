@@ -1077,6 +1077,16 @@ export class MapComponent implements OnInit, OnDestroy {
   private calculateProgress(eta: string, status: string): { remaining: string; progress: number; totalMinutes: number } {
     const now = new Date();
     const etaDate = new Date(eta);
+    if (Number.isNaN(etaDate.getTime())) {
+      const progress = status === 'Delivered' || status === 'Received'
+        ? 100
+        : status === 'Out for Delivery'
+          ? 75
+          : status === 'In Transit'
+            ? 45
+            : 15;
+      return { remaining: eta, progress, totalMinutes: 90 };
+    }
     const diffMs = etaDate.getTime() - now.getTime();
     const diffMinutes = Math.max(0, Math.floor(diffMs / 60000));
 
@@ -1108,6 +1118,9 @@ export class MapComponent implements OnInit, OnDestroy {
 
   private formatTime(isoString: string): string {
     const date = new Date(isoString);
+    if (Number.isNaN(date.getTime())) {
+      return isoString;
+    }
     const hours = date.getHours();
     const minutes = date.getMinutes().toString().padStart(2, '0');
     const ampm = hours >= 12 ? 'PM' : 'AM';

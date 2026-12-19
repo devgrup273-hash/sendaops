@@ -24,14 +24,21 @@ describe('AppComponent', () => {
     httpMock.verify();
   });
 
+  function flushDashboardInit(workspaceId: string): void {
+    const shipmentsReq = httpMock.expectOne('/api/shipments');
+    expect(shipmentsReq.request.headers.get('X-Workspace-Id')).toBe(workspaceId);
+    shipmentsReq.flush([]);
+    httpMock.match('/api/map/data').forEach((req) =>
+      req.flush({ shipments: [], cities: [], center: { lat: 13.6929, lng: -89.2182 }, zoom: 10 }),
+    );
+  }
+
   it('defaults to English, creates isolated workspace ID, and loads initial dispatches', () => {
     const fixture = TestBed.createComponent(AppComponent);
     const component = fixture.componentInstance;
     fixture.detectChanges();
 
-    const req = httpMock.expectOne('/api/shipments');
-    expect(req.request.headers.get('X-Workspace-Id')).toBe(component.workspaceId);
-    req.flush([]);
+    flushDashboardInit(component.workspaceId);
 
     expect(component.lang).toBe('en');
     expect(document.documentElement.lang).toBe('en');
@@ -43,7 +50,7 @@ describe('AppComponent', () => {
     const fixture = TestBed.createComponent(AppComponent);
     const component = fixture.componentInstance;
     fixture.detectChanges();
-    httpMock.expectOne('/api/shipments').flush([]);
+    flushDashboardInit(component.workspaceId);
 
     const qrUrl = component.qrImageUrl('SD-4099');
     const trackUrl = component.trackingUrl('SD-4099');
@@ -83,7 +90,7 @@ describe('AppComponent', () => {
     const fixture = TestBed.createComponent(AppComponent);
     const component = fixture.componentInstance;
     fixture.detectChanges();
-    httpMock.expectOne('/api/shipments').flush([]);
+    flushDashboardInit(component.workspaceId);
 
     component.toggleLanguage();
     expect(component.lang).toBe('es');

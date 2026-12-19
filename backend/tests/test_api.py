@@ -1,12 +1,12 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from fastapi.testclient import TestClient
-
 from app import main, store
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture()
@@ -224,3 +224,11 @@ def test_heuristic_regex_and_corridors_and_pin_defense(client: TestClient, monke
     assert leaked.json()["guardrail_intervened"] is True
     assert "4821" not in leaked.json()["answer"]
     assert leaked.json()["telemetry"]["engine"] == "bedrock-guardrail"
+
+
+def test_concurrent_workspace_seeding_does_not_fail(client: TestClient) -> None:
+    headers = {"X-Workspace-Id": "concurrent-ws-99"}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        responses = list(pool.map(lambda _: client.get("/api/shipments", headers=headers), range(4)))
+    assert all(res.status_code == 200 for res in responses)
+    assert all(len(res.json()) == 5 for res in responses)

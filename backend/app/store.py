@@ -194,7 +194,7 @@ def ensure_workspace_seeded_conn(connection: sqlite3.Connection, workspace_id: s
     ).fetchone()[0]
     if count == 0:
         connection.executemany(
-            "INSERT INTO shipments (workspace_id, id, payload) VALUES (?, ?, ?)",
+            "INSERT OR IGNORE INTO shipments (workspace_id, id, payload) VALUES (?, ?, ?)",
             [(workspace_id, item["id"], json.dumps(item, ensure_ascii=False)) for item in demo_shipments()],
         )
 
