@@ -16,6 +16,7 @@ SendaOps is an original B2B and retail logistics operations console built for th
 
 - **Live Web App (AWS Amplify Gen 3 Free Tier):** https://sendaops.amplify.app
 - **Git-Connected Mirror (us-east-2):** https://sendaops-vfyf29.amplify.app
+- **Demo Video (1:25 HD):** https://youtu.be/rMuFiBKJSRU
 - **Backend API & Interactive OpenAPI Docs:** https://sendaops.3-145-211-61.sslip.io/docs
 - **GitHub Repository:** https://github.com/devgrup273-hash/sendaops
 - **AWS Agent Toolkit Evidence (`aws-amplify` v3):** [docs/AGENT_TOOLKIT_EVIDENCE.md](docs/AGENT_TOOLKIT_EVIDENCE.md)

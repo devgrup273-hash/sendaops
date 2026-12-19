@@ -538,7 +538,7 @@ AWS Free Tier makes this possible. Amplify Gen 3 handles all the infrastructure 
 
 - **Live Demo:** https://sendaops.amplify.app
 - **GitHub:** https://github.com/devgrup273-hash/sendaops  
-- **Demo Video:** [ADD_YOUTUBE_LINK_HERE]
+- **Demo Video:** https://youtu.be/rMuFiBKJSRU
 
 **Setup Instructions:**
 1. Clone the repo
